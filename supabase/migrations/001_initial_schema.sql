@@ -63,9 +63,7 @@ create index documents_search_idx
   on public.documents using gin (
     to_tsvector(
       'simple',
-      coalesce(title, '') || ' ' ||
-      coalesce(array_to_string(authors, ' '), '') || ' ' ||
-      coalesce(array_to_string(keywords, ' '), '')
+      coalesce(title, '') || ' ' || coalesce(abstract, '')
     )
   );
 create index documents_category_idx on public.documents(category);
