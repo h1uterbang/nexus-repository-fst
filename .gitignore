@@ -4,11 +4,13 @@
 !.env.example
 
 node_modules/
+.next/
+out/
 dist/
 build/
 .cache/
-.vite/
 coverage/
+next-env.d.ts
 
 *.log
 npm-debug.log*
