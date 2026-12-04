@@ -59,15 +59,25 @@ create table public.access_history (
   accessed_at timestamptz not null default timezone('utc', now())
 );
 
-create index documents_search_idx
-  on public.documents using gin (
+-- Wrapper IMMUTABLE agar array_to_string dapat dipakai pada generated column & index GIN
+create or replace function public.immutable_array_to_string(text[], text)
+returns text
+language sql
+immutable
+parallel safe
+as $$ select array_to_string($1, $2) $$;
+
+alter table public.documents
+  add column search_vector tsvector generated always as (
     to_tsvector(
       'simple',
       coalesce(title, '') || ' ' ||
-      coalesce(array_to_string(authors, ' '), '') || ' ' ||
-      coalesce(array_to_string(keywords, ' '), '')
+      coalesce(public.immutable_array_to_string(authors, ' '), '') || ' ' ||
+      coalesce(public.immutable_array_to_string(keywords, ' '), '')
     )
-  );
+  ) stored;
+
+create index documents_search_idx on public.documents using gin (search_vector);
 create index documents_category_idx on public.documents(category);
 create index documents_study_program_idx on public.documents(study_program);
 create index documents_year_idx on public.documents(year);
@@ -188,7 +198,7 @@ create policy "Published documents are viewable by authenticated users"
     or public.is_admin()
   );
 
-create policy "Authenticated users can create documents"
+create policy "Admins can create documents"
   on public.documents for insert
   to authenticated
   with check (public.is_admin());

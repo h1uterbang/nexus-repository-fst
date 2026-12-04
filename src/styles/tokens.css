@@ -1,0 +1,274 @@
+/* ==========================================================================
+   Nexus Repository FST — Sistem Token Desain 3 Lapis
+   Palet: Netral Slate bersih + Biru UIN (#1B5E9E) sebagai warna utama,
+   Hero Biru Gelap Akademik (#0C2340 / #102D52) + Tombol Cari Emas (#D4AF37),
+   serta aksen terbatas Hijau UIN (#0E7A43) & Emas (#B59410).
+   Acuan: docs/UI_UX_GUIDELINES.md (Bagian 1, 4 & 16)
+   ========================================================================== */
+
+:root {
+  /* ---------- Layer 1: Primitive Tokens ---------- */
+  --color-white:    #FFFFFF;
+  --color-black:    #000000;
+
+  /* Netral Slate / Gray bersih */
+  --color-gray-50:  #F8FAFC;
+  --color-gray-100: #F1F5F9;
+  --color-gray-200: #E2E8F0;
+  --color-gray-300: #CBD5E1;
+  --color-gray-400: #94A3B8;
+  --color-gray-500: #64748B;
+  --color-gray-600: #475569;
+  --color-gray-700: #334155;
+  --color-gray-800: #1E293B;
+  --color-gray-900: #0F172A;
+  --color-gray-950: #020617;
+
+  /* Biru UIN (utama & hero gelap akademik) */
+  --color-blue-300:   #93C5FD;
+  --color-blue-400:   #60A5FA;
+  --color-blue-500:   #2B74B8;
+  --color-blue-600:   #1B5E9E;
+  --color-blue-700:   #14487A;
+  --color-navy-800:   #102D52;
+  --color-navy-900:   #0C2340;
+
+  /* Merah (destruktif & error) */
+  --color-red-300:    #FCA5A5;
+  --color-red-400:    #F87171;
+  --color-red-600:    #DC2626;
+  --color-red-700:    #B91C1C;
+
+  /* Hijau UIN (khusus status sukses/terbit) */
+  --color-green-400:  #4ADE80;
+  --color-green-700:  #0E7A43;
+  --color-green-800:  #0B5E34;
+
+  /* Emas UIN (tombol cari hero & ikon rating) */
+  --color-gold-400:   #E5C13B;
+  --color-gold-500:   #D4AF37;
+  --color-gold-600:   #B59410;
+  --color-gold-700:   #B89423;
+
+  --color-scrim: rgb(15 23 42 / 0.5);
+
+  /* Spasi (basis 4px) */
+  --space-1:  0.25rem;
+  --space-2:  0.5rem;
+  --space-3:  0.75rem;
+  --space-4:  1rem;
+  --space-5:  1.25rem;
+  --space-6:  1.5rem;
+  --space-8:  2rem;
+  --space-10: 2.5rem;
+  --space-12: 3rem;
+  --space-16: 4rem;
+  --space-20: 5rem;
+
+  /* Tipografi */
+  --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+
+  --font-size-xs:   0.75rem;
+  --font-size-sm:   0.875rem;
+  --font-size-base: 1rem;
+  --font-size-lg:   1.125rem;
+  --font-size-xl:   1.25rem;
+  --font-size-2xl:  1.5rem;
+  --font-size-3xl:  1.875rem;
+  --font-size-4xl:  2.25rem;
+  --font-size-5xl:  3rem;
+
+  --font-weight-normal:   400;
+  --font-weight-medium:   500;
+  --font-weight-semibold: 600;
+  --font-weight-bold:     700;
+
+  --leading-tight:   1.25;
+  --leading-normal:  1.5;
+  --leading-relaxed: 1.625;
+
+  /* Radius */
+  --radius-sm:      0.125rem;
+  --radius-default: 0.25rem;
+  --radius-md:      0.375rem;
+  --radius-lg:      0.5rem;
+  --radius-xl:      0.75rem;
+  --radius-2xl:     1rem;
+  --radius-full:    9999px;
+
+  /* Shadow */
+  --shadow-sm: 0 1px 2px 0 rgb(15 23 42 / 0.05);
+  --shadow-md: 0 4px 6px -1px rgb(15 23 42 / 0.08), 0 2px 4px -2px rgb(15 23 42 / 0.06);
+  --shadow-lg: 0 10px 15px -3px rgb(15 23 42 / 0.1), 0 4px 6px -4px rgb(15 23 42 / 0.08);
+
+  /* Kontrol & ikon */
+  --control-height-sm:    2rem;
+  --control-height-md:    2.5rem;
+  --control-height-lg:    3rem;
+  --control-height-touch: 2.75rem;
+
+  --icon-sm:     1rem;
+  --icon-md:     1.5rem;
+  --icon-lg:     2rem;
+  --icon-stroke: 1.5;
+
+  /* Layout (lebar lega gaya Semantic Scholar) */
+  --container-max: min(1400px, 92vw);
+  --measure:       65ch;
+
+  /* Animasi */
+  --duration-fast:   150ms;
+  --duration-normal: 200ms;
+  --duration-slow:   300ms;
+  --ease-out: cubic-bezier(0, 0, 0.2, 1);
+  --ease-in:  cubic-bezier(0.4, 0, 1, 1);
+
+  /* Z-index */
+  --z-dropdown: 1000;
+  --z-sticky:   1100;
+  --z-modal:    1200;
+  --z-popover:  1300;
+  --z-tooltip:  1400;
+
+  /* ---------- Layer 2: Semantic Tokens (Light Mode) ---------- */
+  color-scheme: light;
+
+  --color-background:           var(--color-gray-50);
+  --color-foreground:           var(--color-gray-900);
+  --color-card:                 var(--color-white);
+  --color-card-foreground:      var(--color-gray-900);
+  --color-muted:                var(--color-gray-100);
+  --color-muted-foreground:     var(--color-gray-600);
+  --color-secondary:            var(--color-gray-100);
+  --color-secondary-foreground: var(--color-gray-900);
+  --color-border:               var(--color-gray-200);
+  --color-input-border:         var(--color-gray-500);
+
+  --color-primary:              var(--color-blue-600);
+  --color-primary-hover:        var(--color-blue-700);
+  --color-primary-foreground:   var(--color-white);
+  --color-ring:                 var(--color-blue-500);
+
+  /* Hero & Header Akademik Gelap UIN */
+  --color-hero-bg:              var(--color-navy-900);
+  --color-hero-bg-alt:          var(--color-navy-800);
+  --color-hero-fg:              var(--color-white);
+  --color-hero-muted:           var(--color-gray-300);
+  --color-hero-border:          rgb(255 255 255 / 0.16);
+  --color-hero-cta:             var(--color-gold-500);
+  --color-hero-cta-hover:       var(--color-gold-700);
+  --color-hero-cta-fg:          var(--color-gray-900);
+
+  --color-destructive:            var(--color-red-600);
+  --color-destructive-hover:      var(--color-red-700);
+  --color-destructive-foreground: var(--color-white);
+  --color-error:                  var(--color-red-600);
+  --color-success:                var(--color-green-700);
+  --color-success-foreground:     var(--color-white);
+  --color-warning:                var(--color-gold-600);
+  --color-warning-foreground:     var(--color-gray-900);
+  --color-rating:                 var(--color-gold-600);
+  --color-info:                   var(--color-blue-600);
+
+  --color-scrim-bg: var(--color-scrim);
+
+  --spacing-component:  var(--space-4);
+  --spacing-section-sm: var(--space-8);
+  --spacing-section:    var(--space-12);
+  --spacing-section-lg: var(--space-16);
+
+  --page-padding-x: var(--space-4);
+
+  /* ---------- Layer 3: Component Tokens ---------- */
+  --button-bg:                   var(--color-primary);
+  --button-fg:                   var(--color-primary-foreground);
+  --button-hover-bg:             var(--color-primary-hover);
+  --button-padding-x:            var(--space-4);
+  --button-padding-y:            var(--space-2);
+  --button-height:               var(--control-height-md);
+  --button-radius:               var(--radius-default);
+  --button-secondary-bg:         var(--color-secondary);
+  --button-secondary-fg:         var(--color-secondary-foreground);
+  --button-destructive-bg:       var(--color-destructive);
+  --button-destructive-fg:       var(--color-destructive-foreground);
+  --button-destructive-hover-bg: var(--color-destructive-hover);
+
+  --input-bg:           var(--color-card);
+  --input-fg:           var(--color-foreground);
+  --input-border:       var(--color-input-border);
+  --input-focus-ring:   var(--color-ring);
+  --input-error-border: var(--color-error);
+  --input-height:       var(--control-height-md);
+  --input-radius:       var(--radius-default);
+
+  --card-bg:      var(--color-card);
+  --card-fg:      var(--color-card-foreground);
+  --card-border:  var(--color-border);
+  --card-padding: var(--space-6);
+  --card-radius:  var(--radius-xl);
+  --card-shadow:  var(--shadow-sm);
+
+  --badge-bg:     var(--color-muted);
+  --badge-fg:     var(--color-foreground);
+  --badge-radius: var(--radius-full);
+
+  --skeleton-bg:     var(--color-muted);
+  --skeleton-radius: var(--radius-md);
+
+  --scrim: var(--color-scrim-bg);
+}
+
+@media (min-width: 768px) {
+  :root {
+    --page-padding-x: var(--space-6);
+  }
+}
+
+@media (min-width: 1024px) {
+  :root {
+    --page-padding-x: var(--space-8);
+  }
+}
+
+.dark {
+  color-scheme: dark;
+
+  --color-background:           var(--color-gray-950);
+  --color-foreground:           var(--color-gray-50);
+  --color-card:                 var(--color-gray-900);
+  --color-card-foreground:      var(--color-gray-50);
+  --color-muted:                var(--color-gray-800);
+  --color-muted-foreground:     var(--color-gray-400);
+  --color-secondary:            var(--color-gray-800);
+  --color-secondary-foreground: var(--color-gray-50);
+  --color-border:               var(--color-gray-800);
+  --color-input-border:         var(--color-gray-500);
+
+  --color-primary:              var(--color-blue-400);
+  --color-primary-hover:        var(--color-blue-300);
+  --color-primary-foreground:   var(--color-gray-950);
+  --color-ring:                 var(--color-blue-400);
+
+  --color-hero-bg:              var(--color-navy-900);
+  --color-hero-bg-alt:          var(--color-navy-800);
+  --color-hero-fg:              var(--color-white);
+  --color-hero-muted:           var(--color-gray-300);
+  --color-hero-border:          rgb(255 255 255 / 0.16);
+  --color-hero-cta:             var(--color-gold-400);
+  --color-hero-cta-hover:       var(--color-gold-500);
+  --color-hero-cta-fg:          var(--color-gray-950);
+
+  --color-destructive:            var(--color-red-400);
+  --color-destructive-hover:      var(--color-red-300);
+  --color-destructive-foreground: var(--color-gray-950);
+  --color-error:                  var(--color-red-400);
+  --color-success:                var(--color-green-400);
+  --color-success-foreground:     var(--color-gray-950);
+  --color-warning:                var(--color-gold-400);
+  --color-warning-foreground:     var(--color-gray-950);
+  --color-rating:                 var(--color-gold-400);
+  --color-info:                   var(--color-blue-400);
+
+  --color-scrim-bg: rgb(2 6 23 / 0.65);
+}

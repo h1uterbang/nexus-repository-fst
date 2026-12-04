@@ -60,13 +60,14 @@ Nexus Repository FST adalah aplikasi web repositori digital untuk Fakultas Sains
 
 3. Buat project Supabase dan ambil **Project URL** serta **anon/public key** dari
    **Project Settings > API**.
-4. Salin environment example:
+4. Salin environment example ke `.env.local`:
 
    ```bash
-   cp .env.example .env
+   cp .env.example .env.local
    ```
 
-5. Isi `SUPABASE_URL` dan `SUPABASE_ANON_KEY` pada `.env`.
+5. Isi `NEXT_PUBLIC_SUPABASE_URL` dan `NEXT_PUBLIC_SUPABASE_ANON_KEY` pada `.env.local`.
+   - **Mode Uji UI Lokal (tanpa server Supabase aktif):** set `NEXT_PUBLIC_MOCK_UI=true` di `.env.local`, lalu jalankan ulang `npm run dev` agar Next.js memuat variabel baru. Untuk kembali ke Supabase asli, ubah menjadi `NEXT_PUBLIC_MOCK_UI=false`.
 6. Jalankan migrasi awal menggunakan Supabase CLI:
 
    ```bash
