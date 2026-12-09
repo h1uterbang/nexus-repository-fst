@@ -5,3 +5,4 @@ export { RequireAuth } from './RequireAuth';
 export { RequireAdmin } from './RequireAdmin';
 export { LoginForm } from './LoginForm';
 export { RegisterForm } from './RegisterForm';
+export { DoubleSliderAuthCard } from './DoubleSliderAuthCard';
