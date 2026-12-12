@@ -13,14 +13,14 @@ import { documentService } from './documentService';
 import { validatePdf } from './storageService';
 
 const documentSchema = z.object({
-  title: z.string().trim().min(3).max(300),
-  abstract: z.string().max(5000).optional(),
+  title: z.string().trim().min(3).max(200),
+  abstract: z.string().max(2000).optional(),
   authors: z.string().trim().min(1),
   year: z.coerce.number().int().min(1900).max(new Date().getFullYear() + 1),
   keywords: z.string().optional(),
   category: z.enum(['Jurnal', 'Skripsi', 'Penelitian', 'Artikel', 'Laporan']),
   study_program: z.string().min(1),
-  status: z.enum(['draft', 'published', 'archived']),
+  status: z.enum(['draft', 'published', 'archived','pending','rejected']),
 });
 
 export interface DocumentFormProps {
@@ -41,7 +41,7 @@ export function DocumentForm({ initialDoc }: DocumentFormProps) {
   const [keywords, setKeywords] = React.useState(initialDoc?.keywords.join(', ') ?? '');
   const [category, setCategory] = React.useState<DocumentCategory>(initialDoc?.category ?? 'Jurnal');
   const [studyProgram, setStudyProgram] = React.useState(initialDoc?.study_program ?? 'TI');
-  const [status, setStatus] = React.useState<DocumentStatus>(initialDoc?.status ?? 'published');
+  const [status, setStatus] = React.useState<DocumentStatus>(initialDoc?.status ?? 'pending');
   const [file, setFile] = React.useState<File | null>(null);
   const [errorMsg, setErrorMsg] = React.useState<string | null>(null);
   const [submitting, setSubmitting] = React.useState(false);
@@ -187,12 +187,12 @@ export function DocumentForm({ initialDoc }: DocumentFormProps) {
           }))}
         />
 
-        <Select
+        {initialDoc ? <Select
           label={t('documents.form.status')}
           value={status}
           onChange={(e) => setStatus(e.target.value as DocumentStatus)}
-          options={DOCUMENT_STATUSES.map((s) => ({ value: s, label: t(`status.${s}`) }))}
-        />
+          options={[...DOCUMENT_STATUSES, 'pending', ...(initialDoc.status === 'rejected' ? ['rejected'] : [])].map((s) => ({ value: s, label: t(`status.${s}`) }))}
+        /> : <p>{t('documents.form.status')} - {t('status.pending')}</p>}
 
         {!initialDoc && (
           <div className="field">

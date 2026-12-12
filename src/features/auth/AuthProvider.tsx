@@ -1,10 +1,11 @@
 'use client';
 
 import React from 'react';
-import type { Session, User } from '@supabase/supabase-js';
+type User = { id: string; email: string };
+type Session = { user: User };
 import { isMockUiEnabled } from '@/lib/constants';
 import { getMockSession, subscribeMockAuth } from '@/lib/mock/store';
-import { supabase } from '@/lib/supabase/client';
+import { call } from '@/lib/api';
 import type { Profile } from '@/types';
 import { authService } from './authService';
 
@@ -63,30 +64,24 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       };
     }
 
-    supabase.auth
-      .getSession()
-      .then(async ({ data }) => {
-        if (!active) return;
-        setSession(data.session);
-        await loadProfile(data.session?.user?.id);
-        if (active) setLoading(false);
-      })
-      .catch(() => {
-        if (active) setLoading(false);
-      });
-
-    const {
-      data: { subscription },
-    } = supabase.auth.onAuthStateChange(async (_event, nextSession) => {
+    function sync(data: { session: Session | null; profile: Profile | null }) {
       if (!active) return;
-      setSession(nextSession);
-      await loadProfile(nextSession?.user?.id);
-      if (active) setLoading(false);
-    });
-
+      setSession(data.session);
+      setProfile(data.profile);
+      setLoading(false);
+    }
+    const login = (event: Event) => {
+      active = true;
+      sync((event as CustomEvent).detail);
+      active = false;
+    };
+    window.addEventListener('login', login);
+    call<Parameters<typeof sync>[0]>('session', {})
+      .then(sync)
+      .catch(() => sync({ session: null, profile: null }));
     return () => {
       active = false;
-      subscription.unsubscribe();
+      window.removeEventListener('login', login);
     };
   }, [loadProfile]);
 

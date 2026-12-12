@@ -78,11 +78,12 @@ export default function DocumentDetailPage() {
     setLoading(true);
     setError(false);
     try {
-      const [foundDoc, progs, revs, sum] = await Promise.all([
-        documentService.getDocument(docId),
+      const foundDoc = await documentService.getDocument(docId);
+      const published = foundDoc?.status === 'published';
+      const [progs, revs, sum] = await Promise.all([
         catalogService.listStudyPrograms(),
-        reviewService.listReviews(docId),
-        reviewService.getSummary(docId),
+        published ? reviewService.listReviews(docId) : [],
+        published ? reviewService.getSummary(docId) : null,
       ]);
 
       setDoc(foundDoc);
@@ -92,13 +93,13 @@ export default function DocumentDetailPage() {
 
       if (foundDoc && user?.id) {
         const [isBm, signed] = await Promise.all([
-          bookmarkService.isBookmarked(user.id, docId),
+          published ? bookmarkService.isBookmarked(user.id, docId) : false,
           storageService.getPreviewUrl(foundDoc.pdf_path, foundDoc.title),
         ]);
         setBookmarked(isBm);
         setPreviewUrl(signed);
-        if (hasRecordedAccessRef.current !== foundDoc.id) {
-          hasRecordedAccessRef.current = foundDoc.id;
+        if (published && hasRecordedAccessRef.current !== user.id + foundDoc.id) {
+          hasRecordedAccessRef.current = user.id + foundDoc.id;
           historyService.recordAccess(user.id, foundDoc.id);
         }
       } else {
@@ -276,11 +277,11 @@ export default function DocumentDetailPage() {
                 )}
               </div>
 
-              <BookmarkButton
+              {doc.status === 'published' && <BookmarkButton
                 isBookmarked={bookmarked}
                 label={bookmarked ? t('bookmarks.removeTooltip') : t('bookmarks.add')}
                 onClick={handleToggleBookmark}
-              />
+              />}
             </div>
 
             <h1 className={styles.heroTitle}>{doc.title}</h1>
@@ -422,7 +423,7 @@ export default function DocumentDetailPage() {
                 </dl>
               </section>
 
-              <section className={styles.sectionBlock}>
+               {doc.status === 'published' && <section className={styles.sectionBlock}>
                 <h2 className={styles.sectionTitle}>{t('reviews.title')}</h2>
 
                 {summary ? (
@@ -553,7 +554,7 @@ export default function DocumentDetailPage() {
                     })}
                   </div>
                 )}
-              </section>
+              </section>}
             </aside>
           </div>
         </article>

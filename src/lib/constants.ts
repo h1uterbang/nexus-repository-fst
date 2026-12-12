@@ -25,4 +25,4 @@ export const DEFAULT_LANG = 'id' as const;
 export const SUPPORTED_LANGS = ['id', 'en'] as const;
 export type SupportedLang = (typeof SUPPORTED_LANGS)[number];
 
-export const isMockUiEnabled = process.env.NEXT_PUBLIC_MOCK_UI === 'true';
+export const isMockUiEnabled = false;
