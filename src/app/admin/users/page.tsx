@@ -31,11 +31,11 @@ export default function AdminUsersPage() {
     void loadUsers();
   }, [loadUsers]);
 
-  const adminCount = users.filter((u) => u.role === 'admin').length;
+
 
   const handleToggleRole = async (target: Profile) => {
     const nextRole: UserRole = target.role === 'admin' ? 'user' : 'admin';
-    if (target.id === user?.id && target.role === 'admin' && adminCount <= 1) {
+    if (target.id === user?.id && target.role === 'admin') {
       return;
     }
     await statsService.updateUserRole(target.id, nextRole);
@@ -59,8 +59,8 @@ export default function AdminUsersPage() {
         ) : (
           <div style={{ display: 'grid', gap: 'var(--space-3)' }}>
             {users.map((u) => {
-              const isLastSelfAdmin =
-                u.id === user?.id && u.role === 'admin' && adminCount <= 1;
+              const isSelfAdmin =
+                u.id === user?.id && u.role === 'admin';
               return (
                 <Card key={u.id}>
                   <div
@@ -83,7 +83,7 @@ export default function AdminUsersPage() {
                     <Button
                       variant="secondary"
                       size="sm"
-                      disabled={isLastSelfAdmin}
+                      disabled={isSelfAdmin}
                       onClick={() => handleToggleRole(u)}
                     >
                       {t('admin.toggleRole')}

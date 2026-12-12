@@ -463,14 +463,7 @@ export function DoubleSliderAuthCard({ initialMode = 'login' }: DoubleSliderAuth
                 </button>
               </form>
 
-              <GoogleBottomSection
-                label={t('auth.continueWithGoogle')}
-                dividerLabel={t('auth.orDivider')}
-                loading={googleSubmitting && isLogin}
-                disabled={anySubmitting}
-                tabIndex={isLogin ? 0 : -1}
-                onClick={handleGoogleSignIn}
-              />
+
 
               <p className={styles.switchFooterRow}>
                 <span>{t('auth.noAccount')}</span>{' '}
@@ -624,14 +617,7 @@ export function DoubleSliderAuthCard({ initialMode = 'login' }: DoubleSliderAuth
                     </button>
                   </form>
 
-                  <GoogleBottomSection
-                    label={t('auth.continueWithGoogle')}
-                    dividerLabel={t('auth.orDivider')}
-                    loading={googleSubmitting && !isLogin}
-                    disabled={anySubmitting}
-                    tabIndex={!isLogin ? 0 : -1}
-                    onClick={handleGoogleSignIn}
-                  />
+
                 </>
               )}
 
