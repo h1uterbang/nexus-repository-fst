@@ -1,0 +1,319 @@
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+  padding-bottom: var(--space-12);
+}
+
+.header {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+/* Fluid auto-fit card grid matching / & /publikasi */
+.cardGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 310px), 1fr));
+  gap: var(--space-4);
+}
+
+.card {
+  background: var(--color-card);
+  border: 1px solid var(--color-gray-200);
+  border-radius: var(--radius-xl);
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.cardTop {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.cardFooter {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding-top: 12px;
+  border-top: 1px solid var(--color-gray-100);
+}
+
+/* Homepage Hero */
+.heroBand {
+  background: var(--color-navy-900);
+  padding: 56px var(--page-padding-x) 40px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 18px;
+}
+
+.heroBlock {
+  opacity: 0.16;
+}
+
+.tickerStrip {
+  height: 44px;
+  background: var(--color-gray-50);
+  border-bottom: 1px solid var(--color-gray-200);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 28px;
+  padding: 0 var(--page-padding-x);
+  overflow: hidden;
+}
+
+/* Search + filter row */
+.searchRow {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+/* Underline tabs */
+.tabsBar {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  border-bottom: 1px solid var(--color-gray-200);
+  padding-bottom: 10px;
+}
+
+.tabItem {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* Single-row pagination skeleton */
+.paginationRow {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  margin-top: var(--space-4);
+}
+
+/* Unified Detail Sheet Card */
+.breadcrumbRow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.detailSheet {
+  background: var(--color-card);
+  border: 1px solid var(--color-gray-200);
+  border-radius: var(--radius-2xl);
+  overflow: hidden;
+}
+
+.detailHero {
+  padding: 28px 32px 24px;
+  border-bottom: 1px solid var(--color-gray-200);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.detailActions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 4px;
+}
+
+.detailSplit {
+  display: grid;
+  grid-template-columns: minmax(0, 1.6fr) minmax(300px, 1fr);
+}
+
+.detailLeft {
+  display: flex;
+  flex-direction: column;
+}
+
+.detailRight {
+  border-left: 1px solid var(--color-gray-200);
+  display: flex;
+  flex-direction: column;
+}
+
+.detailSection {
+  padding: 24px 32px;
+  border-bottom: 1px solid var(--color-gray-200);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.detailRight .detailSection {
+  padding: 24px 28px;
+}
+
+.detailLeft .detailSection:last-child,
+.detailRight .detailSection:last-child {
+  border-bottom: 0;
+}
+
+/* Submit Work (/unggah) */
+.wizardLayout {
+  display: grid;
+  grid-template-columns: 260px minmax(0, 1fr);
+  gap: 28px;
+  align-items: start;
+}
+
+.wizardRail {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.wizardRailMobile {
+  display: none;
+}
+
+.wizardCard {
+  background: var(--color-card);
+  border: 1px solid var(--color-gray-200);
+  border-radius: var(--radius-2xl);
+  overflow: hidden;
+}
+
+.wizardBody {
+  padding: 24px 28px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.wizardGridTwo {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.wizardField {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.wizardFooter {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 16px 28px;
+  background: var(--color-gray-50);
+  border-top: 1px solid var(--color-gray-200);
+}
+
+/* Metrics (/metrik) */
+.chartsGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 24px;
+}
+
+.donutRow {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+}
+
+.barList {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  flex: 1;
+}
+
+.barRow {
+  display: grid;
+  grid-template-columns: 96px minmax(0, 1fr) 28px;
+  align-items: center;
+  gap: 10px;
+}
+
+/* Admin moderation rows */
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+@media (max-width: 900px) {
+  .detailHero,
+  .detailSection,
+  .detailRight .detailSection {
+    padding: 18px;
+  }
+
+  .detailSplit {
+    grid-template-columns: 1fr;
+  }
+
+  .detailLeft .detailSection:last-child {
+    border-bottom: 1px solid var(--color-gray-200);
+  }
+
+  .detailRight {
+    border-left: 0;
+  }
+
+  .wizardLayout {
+    grid-template-columns: 1fr;
+    gap: 16px;
+  }
+
+  .wizardRail {
+    display: none;
+  }
+
+  .wizardRailMobile {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .chartsGrid {
+    grid-template-columns: 1fr;
+    gap: 16px;
+  }
+}
+
+@media (max-width: 640px) {
+  .wizardGridTwo {
+    grid-template-columns: 1fr;
+  }
+
+  .wizardBody {
+    padding: 18px;
+  }
+
+  .wizardFooter {
+    flex-direction: column;
+    align-items: flex-start;
+    padding: 14px 18px;
+  }
+
+  .tabsBar {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 4px;
+  }
+
+  .donutRow {
+    flex-direction: column;
+    align-items: stretch;
+  }
+}

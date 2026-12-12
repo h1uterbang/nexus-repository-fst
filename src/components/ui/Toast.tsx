@@ -3,6 +3,7 @@
 import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { AlertCircle, Check, Notification01, X } from '@/components/animate-ui/icons';
+import { Tooltip, TooltipContent, TooltipTrigger } from './Tooltip';
 import styles from './animated.module.css';
 
 export interface ToastItem {
@@ -51,15 +52,21 @@ export function ToastList({ toasts, closeLabel, onDismiss }: ToastListProps) {
             <span className={styles.toastMessage}>
               {toast.messageKey ? t(toast.messageKey) : toast.message}
             </span>
-            <button
-              type="button"
-              className={styles.toastCloseBtn}
-              aria-label={closeLabel}
-              title={closeLabel}
-              onClick={() => onDismiss(toast.id)}
-            >
-              <X size={14} strokeWidth={2} animateOnHover aria-hidden="true" />
-            </button>
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <button
+                  type="button"
+                  className={styles.toastCloseBtn}
+                  aria-label={closeLabel}
+                  onClick={() => onDismiss(toast.id)}
+                >
+                  <X size={14} strokeWidth={2} animateOnHover aria-hidden="true" />
+                </button>
+              </TooltipTrigger>
+              <TooltipContent side="top" sideOffset={6}>
+                {closeLabel}
+              </TooltipContent>
+            </Tooltip>
           </div>
         );
       })}

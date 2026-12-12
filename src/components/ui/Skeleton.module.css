@@ -1,0 +1,51 @@
+.skeleton {
+  position: relative;
+  overflow: hidden;
+  background-color: var(--color-gray-100);
+  display: block;
+  flex-shrink: 0;
+}
+
+.skeleton::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  transform: translateX(-100%);
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    var(--color-gray-50) 45%,
+    var(--color-gray-200) 65%,
+    transparent 100%
+  );
+  animation: skeleton-shimmer 1.5s ease-in-out infinite;
+}
+
+@keyframes skeleton-shimmer {
+  100% {
+    transform: translateX(100%);
+  }
+}
+
+.line {
+  border-radius: var(--radius-md);
+}
+
+.pill {
+  border-radius: var(--radius-full);
+}
+
+.rect {
+  border-radius: var(--radius-lg);
+}
+
+.circle {
+  border-radius: var(--radius-full);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .skeleton::after {
+    animation: none;
+    display: none;
+  }
+}

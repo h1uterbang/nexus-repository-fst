@@ -1,4 +1,7 @@
+'use client';
+
 import React from 'react';
+import { Tooltip, TooltipContent, TooltipTrigger } from './Tooltip';
 
 export interface IconButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
   label: string;
@@ -13,15 +16,21 @@ export function IconButton({
   ...props
 }: IconButtonProps) {
   return (
-    <button
-      type="button"
-      className={`icon-btn ${className}`.trim()}
-      aria-label={label}
-      title={label}
-      aria-pressed={pressed}
-      {...props}
-    >
-      {children}
-    </button>
+    <Tooltip>
+      <TooltipTrigger asChild>
+        <button
+          type="button"
+          className={`icon-btn ${className}`.trim()}
+          aria-label={label}
+          aria-pressed={pressed}
+          {...props}
+        >
+          {children}
+        </button>
+      </TooltipTrigger>
+      <TooltipContent side="top" sideOffset={6}>
+        {label}
+      </TooltipContent>
+    </Tooltip>
   );
 }

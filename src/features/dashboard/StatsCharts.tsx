@@ -5,7 +5,6 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useTranslation } from 'react-i18next';
 import { motion, useReducedMotion } from 'motion/react';
-import { AnimateIcon, FileText, Folder, GraduationCap, TrendingUp } from '@/components/animate-ui/icons';
 import { Card, CountingNumber } from '@/components/ui';
 import { CATEGORIES, type SupportedLang } from '@/lib/constants';
 import { formatNumber } from '@/lib/format';
@@ -67,6 +66,49 @@ export function StatsCharts({ stats, programs, emptySlot }: StatsChartsProps) {
   const [hoveredSegmentKey, setHoveredSegmentKey] = React.useState<string | null>(null);
   const [hoveredSegment, setHoveredSegment] = React.useState<string | null>(null);
   const [activeTab, setActiveTab] = React.useState<'all' | 'category' | 'program' | 'stacked'>('all');
+  const [isTouchOrMobile, setIsTouchOrMobile] = React.useState(false);
+
+  const clearAllSelections = React.useCallback(() => {
+    setActiveCategory(null);
+    setHoveredProgramCode(null);
+    setHoveredProgram(null);
+    setHoveredSegmentKey(null);
+    setHoveredSegment(null);
+  }, []);
+
+  const hasSelection =
+    activeCategory !== null || hoveredProgramCode !== null || hoveredSegmentKey !== null;
+
+  React.useEffect(() => {
+    if (!hasSelection) return;
+    const handleOutside = (e: PointerEvent) => {
+      const target = e.target as HTMLElement | null;
+      if (target && target.closest('[data-chart-interactive="true"]')) return;
+      clearAllSelections();
+    };
+    const handleEsc = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') clearAllSelections();
+    };
+    document.addEventListener('pointerdown', handleOutside);
+    window.addEventListener('keydown', handleEsc);
+    return () => {
+      document.removeEventListener('pointerdown', handleOutside);
+      window.removeEventListener('keydown', handleEsc);
+    };
+  }, [hasSelection, clearAllSelections]);
+
+  React.useEffect(() => {
+    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return;
+    const mq = window.matchMedia('(max-width: 768px), (hover: none)');
+    const sync = () => setIsTouchOrMobile(mq.matches);
+    sync();
+    if (typeof mq.addEventListener === 'function') {
+      mq.addEventListener('change', sync);
+      return () => mq.removeEventListener('change', sync);
+    }
+    mq.addListener(sync);
+    return () => mq.removeListener(sync);
+  }, []);
 
   const buildCatalogHref = (params: { category?: DocumentCategory; program?: string }) => {
     const sp = new URLSearchParams();
@@ -171,83 +213,26 @@ export function StatsCharts({ stats, programs, emptySlot }: StatsChartsProps) {
 
   return (
     <div className="dashboard-stack">
-      {/* Top KPI Summary Strip */}
-      <div className="kpi-strip-grid">
-        <AnimateIcon animateOnHover asChild>
-          <div className="kpi-card">
-            <div className="kpi-card-body">
-              <span className="kpi-card-label">{t('dashboard.totalDocuments')}</span>
-              <span className="kpi-card-value">
-                <CountingNumber value={totalDocuments} delay={0} formatter={(n) => formatNumber(n, lang)} />
-              </span>
-            </div>
-            <span className="kpi-card-icon" aria-hidden="true">
-              <FileText size={18} />
-            </span>
-          </div>
-        </AnimateIcon>
-
-        <AnimateIcon animateOnHover asChild>
-          <div className="kpi-card">
-            <div className="kpi-card-body">
-              <span className="kpi-card-label">{t('dashboard.totalPrograms')}</span>
-              <span className="kpi-card-value">
-                <CountingNumber value={programs.length} delay={0.08} />
-              </span>
-            </div>
-            <span className="kpi-card-icon" aria-hidden="true">
-              <GraduationCap size={18} />
-            </span>
-          </div>
-        </AnimateIcon>
-
-        <AnimateIcon animateOnHover asChild>
-          <div className="kpi-card">
-            <div className="kpi-card-body">
-              <span className="kpi-card-label">{t('dashboard.totalCategories')}</span>
-              <span className="kpi-card-value">
-                <CountingNumber value={CATEGORIES.length} delay={0.16} />
-              </span>
-            </div>
-            <span className="kpi-card-icon" aria-hidden="true">
-              <Folder size={18} />
-            </span>
-          </div>
-        </AnimateIcon>
-
-        <AnimateIcon animateOnHover asChild>
-          <div className="kpi-card">
-            <div className="kpi-card-body">
-              <span className="kpi-card-label">{t('dashboard.topCategory')}</span>
-              <span className="kpi-card-value kpi-card-value-text">
-                {topCategory ? topCategory.label : '—'}
-              </span>
-              {topCategory && (
-                <span className="kpi-card-sub">
-                  <CountingNumber
-                    value={topCategory.total}
-                    delay={0.24}
-                    formatter={(n) => formatNumber(n, lang)}
-                  />{' '}
-                  ({formatPercent(topCategory.total, totalDocuments)})
-                </span>
-              )}
-            </div>
-            <span className="kpi-card-icon" aria-hidden="true">
-              <TrendingUp size={18} />
-            </span>
-          </div>
-        </AnimateIcon>
-      </div>
-
-      {/* Navigasi Cepat Diagram (Mobile) */}
+      {/* Navigasi Cepat Diagram */}
       <div className="chart-tabs-bar" role="tablist" aria-label={t('pages.dashboardTitle')}>
         {(
           [
-            { id: 'all', label: t('dashboard.tabAll') },
-            { id: 'category', label: t('dashboard.tabCategory') },
-            { id: 'program', label: t('dashboard.tabProgram') },
-            { id: 'stacked', label: t('dashboard.tabStacked') },
+            { id: 'all', label: t('dashboard.tabAll'), shortLabel: t('dashboard.tabAll') },
+            {
+              id: 'category',
+              label: t('dashboard.tabCategory'),
+              shortLabel: t('dashboard.tabCategory'),
+            },
+            {
+              id: 'program',
+              label: t('dashboard.tabProgram'),
+              shortLabel: t('dashboard.tabProgramShort'),
+            },
+            {
+              id: 'stacked',
+              label: t('dashboard.tabStacked'),
+              shortLabel: t('dashboard.tabStacked'),
+            },
           ] as const
         ).map((tab) => (
           <button
@@ -256,16 +241,20 @@ export function StatsCharts({ stats, programs, emptySlot }: StatsChartsProps) {
             role="tab"
             aria-selected={activeTab === tab.id}
             className="chart-tab-pill"
-            onClick={() => setActiveTab(tab.id)}
+            onClick={() => {
+              setActiveTab(tab.id);
+              clearAllSelections();
+            }}
           >
-            {tab.label}
+            <span className="chart-tab-label-desktop">{tab.label}</span>
+            <span className="chart-tab-label-mobile">{tab.shortLabel}</span>
           </button>
         ))}
       </div>
 
       {/* Baris Pertama Diagram: Donut Chart (Kiri) + Vertical Bar Chart (Kanan) */}
       {(activeTab === 'all' || activeTab === 'category' || activeTab === 'program') && (
-        <div className="dashboard-grid">
+        <div className={`dashboard-grid${activeTab !== 'all' ? ' dashboard-grid-single' : ''}`}>
           {(activeTab === 'all' || activeTab === 'category') && (
             <Card className="chart-card">
               <div className="chart-card-header">
@@ -318,6 +307,7 @@ export function StatsCharts({ stats, programs, emptySlot }: StatsChartsProps) {
                         <g
                           key={item.code}
                           role="link"
+                          data-chart-interactive="true"
                           tabIndex={0}
                           aria-label={tooltipText}
                           style={{
@@ -331,10 +321,20 @@ export function StatsCharts({ stats, programs, emptySlot }: StatsChartsProps) {
                           }}
                           onMouseEnter={() => setActiveCategory(item.code)}
                           onMouseLeave={() => setActiveCategory(null)}
-                          onClick={() => startTransition(() => router.push(categoryHref))}
+                          onClick={() => {
+                            if (isTouchOrMobile) {
+                              setActiveCategory((prev) => (prev === item.code ? null : item.code));
+                              return;
+                            }
+                            startTransition(() => router.push(categoryHref));
+                          }}
                           onKeyDown={(e) => {
                             if (e.key === 'Enter' || e.key === ' ') {
                               e.preventDefault();
+                              if (isTouchOrMobile) {
+                                setActiveCategory((prev) => (prev === item.code ? null : item.code));
+                                return;
+                              }
                               startTransition(() => router.push(categoryHref));
                             }
                           }}
@@ -421,18 +421,8 @@ export function StatsCharts({ stats, programs, emptySlot }: StatsChartsProps) {
                       const categoryHref = buildCatalogHref({ category: item.code });
                       const isFocused = activeCategory === item.code;
                       const isDimmed = activeCategory !== null && !isFocused;
-                      return (
-                        <Link
-                          key={item.code}
-                          href={categoryHref}
-                          className="donut-legend-row"
-                          style={{
-                            opacity: isDimmed ? 0.45 : 1,
-                            transition: 'opacity var(--duration-fast) var(--ease-out)',
-                          }}
-                          onMouseEnter={() => setActiveCategory(item.code)}
-                          onMouseLeave={() => setActiveCategory(null)}
-                        >
+                      const rowContent = (
+                        <>
                           <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)' }}>
                             <span
                               className="donut-swatch"
@@ -467,6 +457,49 @@ export function StatsCharts({ stats, programs, emptySlot }: StatsChartsProps) {
                               formatter={(n) => formatNumber(n, lang)}
                             />
                           </span>
+                        </>
+                      );
+
+                      if (isTouchOrMobile) {
+                        return (
+                          <button
+                            key={item.code}
+                            type="button"
+                            data-chart-interactive="true"
+                            className="donut-legend-row"
+                            aria-pressed={isFocused}
+                            style={{
+                              width: '100%',
+                              border: 0,
+                              background: 'transparent',
+                              padding: 0,
+                              textAlign: 'left',
+                              cursor: 'pointer',
+                              opacity: isDimmed ? 0.45 : 1,
+                              transition: 'opacity var(--duration-fast) var(--ease-out)',
+                            }}
+                            onClick={() =>
+                              setActiveCategory((prev) => (prev === item.code ? null : item.code))
+                            }
+                          >
+                            {rowContent}
+                          </button>
+                        );
+                      }
+
+                      return (
+                        <Link
+                          key={item.code}
+                          href={categoryHref}
+                          className="donut-legend-row"
+                          style={{
+                            opacity: isDimmed ? 0.45 : 1,
+                            transition: 'opacity var(--duration-fast) var(--ease-out)',
+                          }}
+                          onMouseEnter={() => setActiveCategory(item.code)}
+                          onMouseLeave={() => setActiveCategory(null)}
+                        >
+                          {rowContent}
                         </Link>
                       );
                     })}
@@ -500,7 +533,7 @@ export function StatsCharts({ stats, programs, emptySlot }: StatsChartsProps) {
                     </span>
                   )}
                 </div>
-                <div className="chart-scroll-x">
+                <div className="chart-scroll-x prodi-chart-desktop">
                   <svg
                     viewBox={`0 0 ${vWidth} ${vHeight}`}
                     style={{ width: '100%', maxWidth: '100%', minWidth: 0, height: 'auto', display: 'block' }}
@@ -554,6 +587,7 @@ export function StatsCharts({ stats, programs, emptySlot }: StatsChartsProps) {
                         <g
                           key={row.code}
                           role="link"
+                          data-chart-interactive="true"
                           tabIndex={0}
                           aria-label={tooltipText}
                           style={{
@@ -570,10 +604,32 @@ export function StatsCharts({ stats, programs, emptySlot }: StatsChartsProps) {
                             setHoveredProgramCode(null);
                             setHoveredProgram(null);
                           }}
-                          onClick={() => startTransition(() => router.push(programHref))}
+                          onClick={() => {
+                            if (isTouchOrMobile) {
+                              if (hoveredProgramCode === row.code) {
+                                setHoveredProgramCode(null);
+                                setHoveredProgram(null);
+                              } else {
+                                setHoveredProgramCode(row.code);
+                                setHoveredProgram(tooltipText);
+                              }
+                              return;
+                            }
+                            startTransition(() => router.push(programHref));
+                          }}
                           onKeyDown={(e) => {
                             if (e.key === 'Enter' || e.key === ' ') {
                               e.preventDefault();
+                              if (isTouchOrMobile) {
+                                if (hoveredProgramCode === row.code) {
+                                  setHoveredProgramCode(null);
+                                  setHoveredProgram(null);
+                                } else {
+                                  setHoveredProgramCode(row.code);
+                                  setHoveredProgram(tooltipText);
+                                }
+                                return;
+                              }
                               startTransition(() => router.push(programHref));
                             }
                           }}
@@ -655,6 +711,61 @@ export function StatsCharts({ stats, programs, emptySlot }: StatsChartsProps) {
                     })}
                   </svg>
                 </div>
+
+                <div className="prodi-chart-mobile">
+                  {byProgram.map((row) => {
+                    const widthPct =
+                      row.total > 0
+                        ? Math.max(6, Math.round((row.total / maxProgramTotal) * 100))
+                        : 0;
+                    const pct = formatPercent(row.total, totalDocuments);
+                    const detailText = `${row.label}: ${formatNumber(row.total, lang)} (${pct})`;
+                    const isSelected = hoveredProgramCode === row.code;
+                    const isDimmed = hoveredProgramCode !== null && !isSelected;
+
+                    return (
+                      <button
+                        key={row.code}
+                        type="button"
+                        data-chart-interactive="true"
+                        className="prodi-hbar-row"
+                        aria-pressed={isSelected}
+                        style={{
+                          width: '100%',
+                          border: 0,
+                          background: 'transparent',
+                          textAlign: 'left',
+                          cursor: 'pointer',
+                          opacity: isDimmed ? 0.45 : 1,
+                          transition: 'opacity var(--duration-fast) var(--ease-out)',
+                        }}
+                        onClick={() => {
+                          if (isSelected) {
+                            setHoveredProgramCode(null);
+                            setHoveredProgram(null);
+                          } else {
+                            setHoveredProgramCode(row.code);
+                            setHoveredProgram(detailText);
+                          }
+                        }}
+                      >
+                        <span className="prodi-hbar-label">{row.label}</span>
+                        <span className="prodi-hbar-track" aria-hidden="true">
+                          <span
+                            className="prodi-hbar-fill"
+                            style={{
+                              width: `${widthPct}%`,
+                              backgroundColor: isSelected ? HOVER_ACCENT : undefined,
+                            }}
+                          />
+                        </span>
+                        <span className="prodi-hbar-count">
+                          {formatNumber(row.total, lang)}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
               </div>
             </Card>
           )}
@@ -674,34 +785,66 @@ export function StatsCharts({ stats, programs, emptySlot }: StatsChartsProps) {
           </div>
 
           <div className="chart-legend-inline" aria-label={t('dashboard.byCategoryTitle')}>
-            {byCategory.map((cat) => (
-              <Link
-                key={cat.code}
-                href={buildCatalogHref({ category: cat.code })}
-                className="chart-legend-item"
-                onMouseEnter={() => setActiveCategory(cat.code)}
-                onMouseLeave={() => setActiveCategory(null)}
-              >
-                <span
-                  className="donut-swatch"
-                  style={{ backgroundColor: cat.color }}
-                  aria-hidden="true"
-                />
-                <span>{cat.label}</span>
-              </Link>
-            ))}
+            {byCategory.map((cat) =>
+              isTouchOrMobile ? (
+                <button
+                  key={cat.code}
+                  type="button"
+                  data-chart-interactive="true"
+                  className="chart-legend-item"
+                  aria-pressed={activeCategory === cat.code}
+                  style={{
+                    border: 0,
+                    background: 'transparent',
+                    padding: 0,
+                    cursor: 'pointer',
+                    opacity: activeCategory !== null && activeCategory !== cat.code ? 0.45 : 1,
+                    transition: 'opacity var(--duration-fast) var(--ease-out)',
+                  }}
+                  onClick={() =>
+                    setActiveCategory((prev) => (prev === cat.code ? null : cat.code))
+                  }
+                >
+                  <span
+                    className="donut-swatch"
+                    style={{ backgroundColor: cat.color }}
+                    aria-hidden="true"
+                  />
+                  <span>{cat.label}</span>
+                </button>
+              ) : (
+                <Link
+                  key={cat.code}
+                  href={buildCatalogHref({ category: cat.code })}
+                  className="chart-legend-item"
+                  onMouseEnter={() => setActiveCategory(cat.code)}
+                  onMouseLeave={() => setActiveCategory(null)}
+                >
+                  <span
+                    className="donut-swatch"
+                    style={{ backgroundColor: cat.color }}
+                    aria-hidden="true"
+                  />
+                  <span>{cat.label}</span>
+                </Link>
+              )
+            )}
           </div>
 
           <div className="stacked-bar-list">
             {byProgram.map((row, idx) => {
               const trackWidthPct =
-                row.total > 0 ? Math.max(4, Math.round((row.total / maxProgramTotal) * 100)) : 0;
+                row.total > 0 ? Math.max(12, Math.round((row.total / maxProgramTotal) * 100)) : 0;
               return (
                 <div key={row.code} className="bar-chart-row">
                   <div className="bar-chart-meta">
-                    <Link href={buildCatalogHref({ program: row.code })} className="bar-chart-label">
-                      {row.label}
-                    </Link>
+                    {isTouchOrMobile ? (
+                      <span className="bar-chart-label">{row.label}</span>
+                    ) : (
+                      <Link href={buildCatalogHref({ program: row.code })} className="bar-chart-label">
+                        {row.label}
+                      </Link>
+                    )}
                     <span className="bar-chart-value">
                       <CountingNumber
                         value={row.total}
@@ -712,7 +855,7 @@ export function StatsCharts({ stats, programs, emptySlot }: StatsChartsProps) {
                     </span>
                   </div>
 
-                  <div className="stacked-bar-track" style={{ height: '1.5rem', borderRadius: 'var(--radius-full)' }}>
+                  <div className="stacked-bar-track" style={{ height: '1.625rem', borderRadius: 'var(--radius-full)' }}>
                     {row.total > 0 && (
                       <motion.div
                         initial={prefersReducedMotion ? { scaleX: 1 } : { scaleX: 0 }}
@@ -727,6 +870,8 @@ export function StatsCharts({ stats, programs, emptySlot }: StatsChartsProps) {
                           gap: '2px',
                           backgroundColor: '#FFFFFF',
                           width: `${trackWidthPct}%`,
+                          minWidth: 'fit-content',
+                          maxWidth: '100%',
                           height: '100%',
                           transformOrigin: 'left',
                         }}
@@ -739,27 +884,59 @@ export function StatsCharts({ stats, programs, emptySlot }: StatsChartsProps) {
                           const isDimmed =
                             (hoveredSegmentKey !== null && hoveredSegmentKey !== segKey) ||
                             (activeCategory !== null && activeCategory !== seg.category);
+                          const segStyle: React.CSSProperties = {
+                            flex: `${segPct} 0 26px`,
+                            minWidth: '26px',
+                            backgroundColor: seg.color,
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                            color: '#FFFFFF',
+                            textShadow: '0 1px 2px rgba(11, 37, 69, 0.35)',
+                            fontSize: '0.75rem',
+                            fontWeight: 700,
+                            lineHeight: 1,
+                            fontVariantNumeric: 'tabular-nums',
+                            border: 0,
+                            padding: '0 4px',
+                            cursor: 'pointer',
+                            boxShadow: isHovered ? `0 0 0 2px ${HOVER_ACCENT}` : undefined,
+                            opacity: isDimmed ? 0.45 : 1,
+                            transition:
+                              'opacity var(--duration-fast) var(--ease-out), box-shadow var(--duration-fast) var(--ease-out)',
+                          };
+
+                          if (isTouchOrMobile) {
+                            return (
+                              <button
+                                key={seg.category}
+                                type="button"
+                                data-chart-interactive="true"
+                                className="stacked-bar-segment"
+                                aria-pressed={hoveredSegmentKey === segKey}
+                                aria-label={tooltipText}
+                                style={segStyle}
+                                onClick={() => {
+                                  if (hoveredSegmentKey === segKey) {
+                                    setHoveredSegmentKey(null);
+                                    setHoveredSegment(null);
+                                  } else {
+                                    setHoveredSegmentKey(segKey);
+                                    setHoveredSegment(tooltipText);
+                                  }
+                                }}
+                              >
+                                {seg.total}
+                              </button>
+                            );
+                          }
+
                           return (
                             <Link
                               key={seg.category}
                               href={buildCatalogHref({ program: row.code, category: seg.category })}
                               className="stacked-bar-segment"
-                              style={{
-                                width: `${segPct}%`,
-                                minWidth: '8px',
-                                backgroundColor: seg.color,
-                                display: 'inline-flex',
-                                alignItems: 'center',
-                                justifyContent: 'center',
-                                color: seg.textColor,
-                                fontSize: '10px',
-                                fontWeight: 700,
-                                fontVariantNumeric: 'tabular-nums',
-                                boxShadow: isHovered ? `0 0 0 2px ${HOVER_ACCENT}` : undefined,
-                                opacity: isDimmed ? 0.45 : 1,
-                                transition:
-                                  'opacity var(--duration-fast) var(--ease-out), box-shadow var(--duration-fast) var(--ease-out)',
-                              }}
+                              style={segStyle}
                               title={tooltipText}
                               aria-label={tooltipText}
                               onMouseEnter={() => {
@@ -771,7 +948,7 @@ export function StatsCharts({ stats, programs, emptySlot }: StatsChartsProps) {
                                 setHoveredSegment(null);
                               }}
                             >
-                              {segPct >= 22 ? seg.total : null}
+                              {seg.total}
                             </Link>
                           );
                         })}

@@ -11,6 +11,7 @@ import {
   TrendingUp,
   X,
 } from '@/components/animate-ui/icons';
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui';
 import type { DocumentRow } from '@/types';
 
 interface SearchSuggestion {
@@ -303,34 +304,47 @@ export function HeroSearchBar({
           onKeyDown={handleInputKeyDown}
         />
         {(open || query.length > 0 || onClose) && (
-          <AnimateIcon animateOnHover asChild>
-            <button
-              type="button"
-              className="hero-search-clear-btn"
-              aria-label={t('home.clearSearch')}
-              title={t('home.clearSearch')}
-              onMouseDown={(e) => e.preventDefault()}
-              onClick={handleCancelSearch}
-            >
-              <X size={16} aria-hidden="true" />
-            </button>
-          </AnimateIcon>
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <AnimateIcon animateOnHover asChild>
+                <button
+                  type="button"
+                  className="hero-search-clear-btn"
+                  aria-label={t('home.clearSearchTooltip')}
+                  onMouseDown={(e) => e.preventDefault()}
+                  onClick={handleCancelSearch}
+                >
+                  <X size={16} aria-hidden="true" />
+                </button>
+              </AnimateIcon>
+            </TooltipTrigger>
+            <TooltipContent side="top" sideOffset={6}>
+              {t('home.clearSearchTooltip')}
+            </TooltipContent>
+          </Tooltip>
         )}
-        <AnimateIcon animateOnHover asChild>
-          <button
-            type="submit"
-            className={btnClass}
-            aria-label={t('home.searchButton')}
-          >
-            {variant === 'editorial' ? (
-              <SendHorizontal size={18} aria-hidden="true" />
-            ) : variant === 'mobile' ? (
-              <Search size={18} aria-hidden="true" />
-            ) : (
-              t('home.searchButton')
-            )}
-          </button>
-        </AnimateIcon>
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <AnimateIcon animateOnHover asChild>
+              <button
+                type="submit"
+                className={btnClass}
+                aria-label={t('home.searchButton')}
+              >
+                {variant === 'editorial' ? (
+                  <SendHorizontal size={18} aria-hidden="true" />
+                ) : variant === 'mobile' ? (
+                  <Search size={18} aria-hidden="true" />
+                ) : (
+                  t('home.searchButton')
+                )}
+              </button>
+            </AnimateIcon>
+          </TooltipTrigger>
+          <TooltipContent side="top" sideOffset={6}>
+            {t('home.searchButton')}
+          </TooltipContent>
+        </Tooltip>
       </form>
 
       {open && (

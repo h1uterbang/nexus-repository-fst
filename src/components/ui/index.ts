@@ -37,4 +37,14 @@ export {
   type AlertDialogCancelProps,
 } from './AlertDialog';
 export { CountingNumber, type CountingNumberProps } from './CountingNumber';
+export {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+  type TooltipContentProps,
+  type TooltipProps,
+  type TooltipProviderProps,
+  type TooltipTriggerProps,
+} from './Tooltip';
 export { ToastList, ToastProvider, useToast, type ToastItem, type ToastListProps } from './Toast';

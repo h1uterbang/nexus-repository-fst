@@ -6,7 +6,6 @@ import { useRouter } from 'next/navigation';
 import { useTranslation } from 'react-i18next';
 import {
   AlignLeft,
-  ArrowLeft,
   ArrowRight,
   Check,
   CheckCircle2,
@@ -19,7 +18,7 @@ import {
   Users,
   X,
 } from '@/components/animate-ui/icons';
-import { Badge, Button, Input, Select } from '@/components/ui';
+import { Badge, Button, Input, Select, Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui';
 import { RequireAuth, useAuth } from '@/features/auth';
 import { catalogService } from '@/features/catalog/catalogService';
 import { documentService } from '@/features/documents/documentService';
@@ -50,7 +49,7 @@ export default function UnggahKaryaPage() {
   const { t, i18n } = useTranslation();
   const router = useRouter();
   const [, startTransition] = React.useTransition();
-  const { user, profile } = useAuth();
+  const { user, profile, isAdmin } = useAuth();
   const lang = (i18n.language?.slice(0, 2) || 'id') as SupportedLang;
 
   const [currentStep, setCurrentStep] = React.useState<WizardStep>(1);
@@ -276,7 +275,7 @@ export default function UnggahKaryaPage() {
           keywords: parsedKeywords,
           category,
           study_program: studyProgram || null,
-          status: 'published',
+          status: 'pending',
         },
         user.id,
         pdfFile
@@ -295,23 +294,32 @@ export default function UnggahKaryaPage() {
     { num: 3, label: t('upload.wizard.step3') },
   ];
 
-  const trackWidth = currentStep === 1 ? '0%' : currentStep === 2 ? '50%' : '100%';
+  const activeStepMeta = steps[currentStep - 1];
+  const progressPercent = currentStep === 1 ? '33.33%' : currentStep === 2 ? '66.66%' : '100%';
 
   return (
     <RequireAuth>
-      <div className="wizard-page-shell">
-        <div className="wizard-card">
-          {submittedDoc ? (
+      <div className="container wizard-page-shell">
+        <header className="wizard-editorial-header">
+          <h1 className="dashboard-editorial-title">
+            <span>{t('upload.editorialLead')}</span>{' '}
+            <em className="dashboard-editorial-accent">{t('upload.editorialAccent')}</em>
+          </h1>
+          <p className="dashboard-subtitle">{t('upload.subtitle')}</p>
+        </header>
+
+        {submittedDoc ? (
+          <div className="wizard-card">
             <div className="wizard-section">
               <div className="upload-success-state" role="status">
                 <div className="upload-success-icon">
                   <CheckCircle2 size={32} aria-hidden="true" />
                 </div>
-                <h1 className="upload-title">{t('upload.successTitle')}</h1>
+                <h2 className="upload-title">{t('upload.successTitle')}</h2>
                 <p className="upload-subtitle">{t('upload.successDesc')}</p>
 
                 <div className="upload-success-summary">
-                  <Badge variant="primary">{t(`status.${submittedDoc.status}`)}</Badge>
+                  <Badge variant="neutral">{t(`status.${submittedDoc.status}`)}</Badge>
                   <strong className="upload-success-doc-title">{submittedDoc.title}</strong>
                 </div>
 
@@ -325,70 +333,69 @@ export default function UnggahKaryaPage() {
                 </div>
               </div>
             </div>
-          ) : (
-            <form onSubmit={handleSubmit} noValidate>
-              {/* Sticky Top App Header */}
-              <header className="wizard-header">
-                <div className="wizard-header-left">
-                  <Link
-                    href="/koleksi"
-                    className="wizard-back-btn"
-                    aria-label={t('common.back')}
-                  >
-                    <ArrowLeft size={18} animateOnHover aria-hidden="true" />
-                  </Link>
-                  <h1 className="wizard-title">{t('pages.uploadTitle')}</h1>
+          </div>
+        ) : (
+          <div className="wizard-layout">
+            {/* Desktop Vertical Stepper Rail (> 900px) */}
+            <aside className="wizard-sidebar" aria-label={t('pages.uploadTitle')}>
+              <nav className="wizard-vertical-stepper" aria-label={t('pages.uploadTitle')}>
+                {steps.map((step) => {
+                  const isCompleted = currentStep > step.num;
+                  const isActive = currentStep === step.num;
+                  const stateClass = isCompleted
+                    ? 'is-completed'
+                    : isActive
+                      ? 'is-active'
+                      : 'is-upcoming';
+
+                  return (
+                    <button
+                      key={step.num}
+                      type="button"
+                      className={`wizard-vstep-item ${stateClass}`}
+                      disabled={!isCompleted}
+                      aria-current={isActive ? 'step' : undefined}
+                      onClick={() => {
+                        if (isCompleted) setCurrentStep(step.num);
+                      }}
+                    >
+                      <span className="wizard-step-circle">
+                        {isCompleted ? (
+                          <Check size={14} aria-hidden="true" />
+                        ) : (
+                          step.num
+                        )}
+                      </span>
+                      <span className="wizard-vstep-label">{step.label}</span>
+                    </button>
+                  );
+                })}
+              </nav>
+
+            </aside>
+
+            {/* Right Main Form Column */}
+            <div className="wizard-main-col">
+              {/* Mobile Progress Bar (<= 900px) */}
+              <div className="wizard-mobile-progress" aria-live="polite">
+                <div className="wizard-mobile-progress-row">
+                  <span className="wizard-mobile-progress-badge">
+                    {t('upload.wizard.stepBadge', { step: currentStep })}
+                  </span>
+                  <span className="wizard-mobile-progress-label">
+                    {activeStepMeta?.label}
+                  </span>
                 </div>
-                <span className="wizard-step-pill">
-                  {t('upload.wizard.stepBadge', { step: currentStep })}
-                </span>
-              </header>
-
-              {/* 3-Step Horizontal Stepper Strip */}
-              <div className="wizard-stepper-strip">
-                <div className="wizard-stepper" role="list">
-                  <div className="wizard-stepper-track" aria-hidden="true">
-                    <div
-                      className="wizard-stepper-track-fill"
-                      style={{ width: trackWidth }}
-                    />
-                  </div>
-                  {steps.map((step) => {
-                    const isCompleted = currentStep > step.num;
-                    const isActive = currentStep === step.num;
-                    const stateClass = isCompleted
-                      ? 'is-completed'
-                      : isActive
-                        ? 'is-active'
-                        : 'is-upcoming';
-
-                    return (
-                      <div
-                        key={step.num}
-                        className={`wizard-step-item ${stateClass}`}
-                        role="listitem"
-                      >
-                        <button
-                          type="button"
-                          className="wizard-step-circle"
-                          disabled={!isCompleted}
-                          aria-current={isActive ? 'step' : undefined}
-                          onClick={() => {
-                            if (isCompleted) setCurrentStep(step.num);
-                          }}
-                        >
-                          {isCompleted ? (
-                            <Check size={16} aria-hidden="true" />
-                          ) : (
-                            step.num
-                          )}
-                        </button>
-                        <span className="wizard-step-label">{step.label}</span>
-                      </div>
-                    );
-                  })}
+                <div className="wizard-mobile-progress-track" aria-hidden="true">
+                  <div
+                    className="wizard-mobile-progress-fill"
+                    style={{ width: progressPercent }}
+                  />
                 </div>
               </div>
+
+              <div className="wizard-card">
+                <form onSubmit={handleSubmit} noValidate>
 
               {/* Active Step Body (Flat Sections Separated by Clean Dividers) */}
               <div className="wizard-body-wrap" key={currentStep}>
@@ -598,14 +605,21 @@ export default function UnggahKaryaPage() {
                               {parsedKeywords.map((kw, i) => (
                                 <span key={`${kw}-${i}`} className="wizard-keyword-pill">
                                   <span>{kw}</span>
-                                  <button
-                                    type="button"
-                                    className="wizard-keyword-remove"
-                                    aria-label={`${t('upload.pdfRemove')} ${kw}`}
-                                    onClick={() => handleRemoveKeyword(i)}
-                                  >
-                                    <X size={16} animateOnHover aria-hidden="true" />
-                                  </button>
+                                  <Tooltip>
+                                    <TooltipTrigger asChild>
+                                      <button
+                                        type="button"
+                                        className="wizard-keyword-remove"
+                                        aria-label={`${t('upload.pdfRemove')} ${kw}`}
+                                        onClick={() => handleRemoveKeyword(i)}
+                                      >
+                                        <X size={16} animateOnHover aria-hidden="true" />
+                                      </button>
+                                    </TooltipTrigger>
+                                    <TooltipContent side="top" sideOffset={6}>
+                                      {`${t('upload.pdfRemove')} ${kw}`}
+                                    </TooltipContent>
+                                  </Tooltip>
                                 </span>
                               ))}
                             </div>
@@ -840,8 +854,13 @@ export default function UnggahKaryaPage() {
                 )}
               </div>
 
-              {/* Sticky Bottom Action Bar */}
+              {/* Inline Card Action Footer */}
               <footer className="wizard-footer">
+                <div className="wizard-reassurance">
+                  <ShieldCheck size={15} aria-hidden="true" />
+                  <span>{t('upload.wizard.reassurance')}</span>
+                </div>
+
                 <div className="wizard-footer-actions">
                   <button
                     type="button"
@@ -884,15 +903,12 @@ export default function UnggahKaryaPage() {
                     </button>
                   )}
                 </div>
-
-                <div className="wizard-reassurance">
-                  <ShieldCheck size={16} aria-hidden="true" />
-                  <span>{t('upload.wizard.reassurance')}</span>
-                </div>
               </footer>
-            </form>
-          )}
-        </div>
+                </form>
+              </div>
+            </div>
+          </div>
+        )}
       </div>
     </RequireAuth>
   );

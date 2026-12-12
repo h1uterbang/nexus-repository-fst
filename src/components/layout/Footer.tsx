@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useTranslation } from 'react-i18next';
 import { ShimmeringText } from '@animate-ui/react/primitives/texts/shimmering';
 import { Globe, Instagram, Mail } from '@/components/animate-ui/icons';
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui';
 
 export function Footer() {
   const { t } = useTranslation();
@@ -27,7 +28,7 @@ export function Footer() {
                   duration={2.8}
                   wave={false}
                   color="var(--color-navy-950)"
-                  shimmeringColor="var(--color-primary)"
+                  shimmeringColor="var(--color-royal-avatar)"
                 />
               </span>
             </Link>
@@ -35,38 +36,82 @@ export function Footer() {
             <p className="footer-description">{t('footer.description')}</p>
 
             <div className="footer-channels">
-              <a
-                href="https://layanan-fst.uinjakarta.id/"
-                target="_blank"
-                rel="noopener noreferrer"
-                aria-label={t('footer.channelWebsiteAria')}
-                title={t('footer.channelWebsiteTitle')}
-                className="footer-channel-btn"
-              >
-                <Globe size={18} animateOnHover aria-hidden="true" />
-              </a>
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <a
+                    href="https://layanan-fst.uinjakarta.id/"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    aria-label={t('footer.channelWebsiteAria')}
+                    className="footer-channel-btn"
+                  >
+                    <Globe size={18} animateOnHover aria-hidden="true" />
+                  </a>
+                </TooltipTrigger>
+                <TooltipContent side="top" sideOffset={6}>
+                  {t('footer.channelWebsiteTitle')}
+                </TooltipContent>
+              </Tooltip>
 
-              <a
-                href="https://www.instagram.com/fst.uinjkt?bqrl=Y2Y5bnUwOG55cHdi"
-                target="_blank"
-                rel="noopener noreferrer"
-                aria-label={t('footer.channelInstagramAria')}
-                title={t('footer.channelInstagramTitle')}
-                className="footer-channel-btn"
-              >
-                <Instagram size={18} animateOnHover aria-hidden="true" />
-              </a>
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <a
+                    href="https://www.instagram.com/fst.uinjkt?bqrl=Y2Y5bnUwOG55cHdi"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    aria-label={t('footer.channelInstagramAria')}
+                    className="footer-channel-btn"
+                  >
+                    <Instagram size={18} animateOnHover aria-hidden="true" />
+                  </a>
+                </TooltipTrigger>
+                <TooltipContent side="top" sideOffset={6}>
+                  {t('footer.channelInstagramTitle')}
+                </TooltipContent>
+              </Tooltip>
 
-              <span
-                role="img"
-                aria-label={t('footer.channelMailAria')}
-                title={t('footer.channelMailTitle')}
-                className="footer-channel-btn footer-channel-btn--static"
-              >
-                <Mail size={18} aria-hidden="true" />
-              </span>
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <span
+                    role="img"
+                    aria-label={t('footer.channelMailAria')}
+                    className="footer-channel-btn footer-channel-btn--static"
+                  >
+                    <Mail size={18} aria-hidden="true" />
+                  </span>
+                </TooltipTrigger>
+                <TooltipContent side="top" sideOffset={6}>
+                  {t('footer.channelMailTitle')}
+                </TooltipContent>
+              </Tooltip>
             </div>
           </div>
+
+          <nav className="footer-mobile-links" aria-label={t('app.name')}>
+            <Link href="/publikasi" className="footer-mobile-link">
+              {t('nav.catalog')}
+            </Link>
+            <Link href="/unggah" className="footer-mobile-link">
+              {t('footer.linkUpload')}
+            </Link>
+            <Link href="/koleksi" className="footer-mobile-link">
+              {t('footer.linkBookmarks')}
+            </Link>
+            <Link href="/metrik" className="footer-mobile-link">
+              {t('footer.linkMetrics')}
+            </Link>
+            <Link href="/publikasi" className="footer-mobile-link">
+              {t('footer.legalAccess')}
+            </Link>
+            <a
+              href="https://layanan-fst.uinjakarta.id/"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="footer-mobile-link"
+            >
+              {t('footer.legalHelp')}
+            </a>
+          </nav>
 
           <nav className="footer-columns" aria-label={t('app.name')}>
             <div className="footer-column">

@@ -1,6 +1,15 @@
 import { revalidateRepositoryCache } from '@/app/actions/revalidate';
 import { isMockUiEnabled } from '@/lib/constants';
 import { mockStore } from '@/lib/mock/store';
+import {
+  buildSubmissionPdfPath,
+  MAX_ABSTRACT_LENGTH,
+  MAX_REJECTION_REASON_LENGTH,
+  MAX_TITLE_LENGTH,
+  sanitizeAuthors,
+  sanitizeKeywords,
+  sanitizeText,
+} from '@/lib/security';
 import { supabase } from '@/lib/supabase/client';
 import {
   AppError,
@@ -19,6 +28,24 @@ export interface SaveDocumentInput {
   category: DocumentCategory;
   study_program: string | null;
   status: DocumentStatus;
+  pdf_path?: string;
+  rejection_reason?: string | null;
+  verified_by?: string | null;
+  verified_at?: string | null;
+}
+
+export interface CreateDocumentOptions {
+  isAdmin?: boolean;
+}
+
+function sanitizeDocumentInput(input: SaveDocumentInput): SaveDocumentInput {
+  return {
+    ...input,
+    title: sanitizeText(input.title, MAX_TITLE_LENGTH),
+    abstract: input.abstract ? sanitizeText(input.abstract, MAX_ABSTRACT_LENGTH) : null,
+    authors: sanitizeAuthors(input.authors),
+    keywords: sanitizeKeywords(input.keywords),
+  };
 }
 
 export const documentService = {
@@ -95,15 +122,29 @@ export const documentService = {
   async createDocument(
     input: SaveDocumentInput,
     uploadedBy: string,
-    file?: File | null
+    file?: File | null,
+    options?: CreateDocumentOptions
   ): Promise<DocumentRow> {
     const id = crypto.randomUUID();
-    const pdfPath = file ? await storageService.uploadPdf(id, file) : `${id}.pdf`;
+    const sanitized = sanitizeDocumentInput(input);
+    // Every newly uploaded document must enter the Admin verification queue as 'pending'
+    const enforcedStatus: DocumentStatus = 'pending';
+    const pdfPath = file
+      ? await storageService.uploadPdf(id, file, uploadedBy)
+      : buildSubmissionPdfPath(uploadedBy, id);
+
+    const payload: SaveDocumentInput = {
+      ...sanitized,
+      status: enforcedStatus,
+      rejection_reason: null,
+      verified_by: null,
+      verified_at: null,
+    };
 
     if (isMockUiEnabled) {
       const created = mockStore.createDocument({
         id,
-        ...input,
+        ...payload,
         pdf_path: pdfPath,
         uploaded_by: uploadedBy,
       });
@@ -115,7 +156,7 @@ export const documentService = {
       .from('documents')
       .insert({
         id,
-        ...input,
+        ...payload,
         pdf_path: pdfPath,
         uploaded_by: uploadedBy,
       })
@@ -154,9 +195,54 @@ export const documentService = {
     return this.updateDocument(id, { status });
   },
 
+  async approveDocument(id: string, adminId: string): Promise<DocumentRow> {
+    return this.updateDocument(id, {
+      status: 'published',
+      rejection_reason: null,
+      verified_by: adminId,
+      verified_at: new Date().toISOString(),
+    });
+  },
+
+  async rejectDocument(id: string, adminId: string, reason: string): Promise<DocumentRow> {
+    const cleanReason = sanitizeText(reason, MAX_REJECTION_REASON_LENGTH);
+    if (!cleanReason) {
+      throw new AppError('moderation.reasonRequired');
+    }
+    return this.updateDocument(id, {
+      status: 'rejected',
+      rejection_reason: cleanReason,
+      verified_by: adminId,
+      verified_at: new Date().toISOString(),
+    });
+  },
+
+  async resubmitDocument(
+    id: string,
+    input: Partial<SaveDocumentInput>
+  ): Promise<DocumentRow> {
+    return this.updateDocument(id, {
+      ...input,
+      title: input.title !== undefined ? sanitizeText(input.title, MAX_TITLE_LENGTH) : undefined,
+      abstract:
+        input.abstract !== undefined
+          ? input.abstract
+            ? sanitizeText(input.abstract, MAX_ABSTRACT_LENGTH)
+            : null
+          : undefined,
+      authors: input.authors !== undefined ? sanitizeAuthors(input.authors) : undefined,
+      keywords: input.keywords !== undefined ? sanitizeKeywords(input.keywords) : undefined,
+      status: 'pending',
+      rejection_reason: null,
+      verified_by: null,
+      verified_at: null,
+    });
+  },
+
   async deleteDocument(id: string, pdfPath: string): Promise<void> {
     if (isMockUiEnabled) {
       mockStore.deleteDocument(id);
+      await storageService.removePdf(pdfPath);
       await revalidateRepositoryCache().catch(() => {});
       return;
     }

@@ -1,47 +1,68 @@
-import { Card, Skeleton } from '@/components/ui';
+import { Skeleton } from '@/components/ui';
+import styles from '@/components/ui/RouteSkeleton.module.css';
 
 export default function DocumentDetailLoading() {
   return (
-    <div className="container" aria-busy="true">
-      <div style={{ marginBottom: 'var(--space-4)' }}>
-        <Skeleton height="2.25rem" width="10rem" />
+    <div className={`container ${styles.page}`} aria-busy="true">
+      <div className={styles.breadcrumbRow}>
+        <Skeleton variant="line" height="0.875rem" width="4.5rem" />
+        <Skeleton variant="line" height="0.875rem" width="0.5rem" />
+        <Skeleton variant="line" height="0.875rem" width="5rem" />
+        <Skeleton variant="line" height="0.875rem" width="0.5rem" />
+        <Skeleton variant="line" height="0.875rem" width="6rem" />
       </div>
 
-      <div style={{ display: 'grid', gap: 'var(--space-6)' }}>
-        <Card>
-          <div style={{ display: 'flex', gap: 'var(--space-2)', marginBottom: 'var(--space-3)' }}>
-            <Skeleton height="1.5rem" width="5rem" />
-            <Skeleton height="1.5rem" width="8rem" />
-            <Skeleton height="1.5rem" width="4rem" />
+      <article className={styles.detailSheet}>
+        <div className={styles.detailHero}>
+          <div className={styles.cardTop}>
+            <Skeleton variant="line" height="0.875rem" width="min(16rem, 65%)" />
+            <Skeleton variant="circle" height="32px" width="32px" />
+          </div>
+          <Skeleton variant="line" height="2rem" width="min(38rem, 92%)" />
+          <Skeleton variant="line" height="1rem" width="min(18rem, 60%)" />
+          <div className={styles.detailActions}>
+            <Skeleton variant="rect" height="38px" width="8.5rem" />
+            <Skeleton variant="rect" height="38px" width="7.5rem" />
+            <Skeleton variant="rect" height="38px" width="38px" />
+          </div>
+        </div>
+
+        <div className={styles.detailSplit}>
+          <div className={styles.detailLeft}>
+            <div className={styles.detailSection}>
+              <Skeleton variant="line" height="1.25rem" width="6rem" />
+              <Skeleton variant="line" height="1rem" width="100%" />
+              <Skeleton variant="line" height="1rem" width="96%" />
+              <Skeleton variant="line" height="1rem" width="78%" />
+            </div>
+            <div className={styles.detailSection}>
+              <div className={styles.cardTop}>
+                <Skeleton variant="line" height="1.25rem" width="8rem" />
+                <Skeleton variant="line" height="1rem" width="6rem" />
+              </div>
+              <Skeleton variant="rect" height="420px" width="100%" />
+            </div>
           </div>
 
-          <Skeleton height="2.25rem" width="85%" />
-
-          <div className="doc-detail-actions" style={{ marginTop: 'var(--space-4)' }}>
-            <Skeleton height="2.5rem" width="8.5rem" />
-            <Skeleton height="2.5rem" width="8.5rem" />
-            <Skeleton height="2.5rem" width="8.5rem" />
-          </div>
-
-          <div style={{ marginTop: 'var(--space-5)' }}>
-            <Skeleton height="1rem" width="60%" />
-          </div>
-
-          <div style={{ marginTop: 'var(--space-5)', display: 'grid', gap: 'var(--space-2)' }}>
-            <Skeleton height="1.25rem" width="6rem" />
-            <Skeleton height="1rem" width="100%" />
-            <Skeleton height="1rem" width="95%" />
-            <Skeleton height="1rem" width="75%" />
-          </div>
-        </Card>
-
-        <Card>
-          <Skeleton height="1.5rem" width="12rem" />
-          <div style={{ marginTop: 'var(--space-4)' }}>
-            <Skeleton height="22rem" width="100%" />
-          </div>
-        </Card>
-      </div>
+          <aside className={styles.detailRight}>
+            <div className={styles.detailSection}>
+              <Skeleton variant="line" height="1.25rem" width="10rem" />
+              {Array.from({ length: 4 }).map((_, idx) => (
+                <div key={idx} className={styles.wizardField}>
+                  <Skeleton variant="line" height="0.75rem" width="5rem" />
+                  <Skeleton variant="line" height="1rem" width="75%" />
+                </div>
+              ))}
+            </div>
+            <div className={styles.detailSection}>
+              <Skeleton variant="line" height="1.25rem" width="10rem" />
+              <Skeleton variant="rect" height="36px" width="11rem" />
+              <Skeleton variant="rect" height="84px" width="100%" />
+              <Skeleton variant="rect" height="40px" width="8.5rem" />
+            </div>
+          </aside>
+        </div>
+      </article>
     </div>
   );
 }

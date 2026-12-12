@@ -384,8 +384,11 @@ function defaultState(): MockState {
 let memoryState: MockState | null = null;
 
 function readState(): MockState {
+  if (memoryState) {
+    return memoryState;
+  }
   if (typeof window === 'undefined') {
-    memoryState ??= defaultState();
+    memoryState = defaultState();
     return memoryState;
   }
   try {
@@ -393,11 +396,49 @@ function readState(): MockState {
     if (!raw) {
       const init = defaultState();
       window.localStorage.setItem(MOCK_STORAGE_KEY, JSON.stringify(init));
+      memoryState = init;
       return init;
     }
-    return JSON.parse(raw) as MockState;
+    const parsed = JSON.parse(raw) as MockState;
+    memoryState = parsed;
+    return parsed;
   } catch {
-    return defaultState();
+    const fallback = defaultState();
+    memoryState = fallback;
+    return fallback;
+  }
+}
+
+const stateListeners = new Set<() => void>();
+const MOCK_STATE_EVENT = 'nexus:mock-state-changed';
+
+export function subscribeMockState(cb: () => void): () => void {
+  stateListeners.add(cb);
+  if (typeof window === 'undefined') {
+    return () => {
+      stateListeners.delete(cb);
+    };
+  }
+  const handleStorage = (e: StorageEvent) => {
+    if (e.key === MOCK_STORAGE_KEY) {
+      memoryState = null;
+      cb();
+    }
+  };
+  const handleCustom = () => cb();
+  window.addEventListener('storage', handleStorage);
+  window.addEventListener(MOCK_STATE_EVENT, handleCustom);
+  return () => {
+    stateListeners.delete(cb);
+    window.removeEventListener('storage', handleStorage);
+    window.removeEventListener(MOCK_STATE_EVENT, handleCustom);
+  };
+}
+
+function notifyStateListeners(): void {
+  stateListeners.forEach((cb) => cb());
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(new CustomEvent(MOCK_STATE_EVENT));
   }
 }
 
@@ -410,6 +451,7 @@ function writeState(next: MockState): void {
       // Abaikan jika quota storage penuh
     }
   }
+  notifyStateListeners();
 }
 
 const authListeners = new Set<() => void>();

@@ -2,10 +2,11 @@
 
 import React from 'react';
 import { I18nextProvider } from 'react-i18next';
+import { MotionConfig } from 'motion/react';
 import { DEFAULT_LANG, type SupportedLang } from '@/lib/constants';
 import { applyAppLanguage, createI18nInstance, detectInitialLanguage } from '@/lib/i18n';
 import { AuthProvider } from '@/features/auth';
-import { ToastProvider } from '@/components/ui';
+import { ToastProvider, TooltipProvider } from '@/components/ui';
 import { AppShell } from './AppShell';
 
 interface ProvidersProps {
@@ -33,11 +34,15 @@ export function Providers({ children, initialLang = DEFAULT_LANG }: ProvidersPro
 
   return (
     <I18nextProvider i18n={i18nInstance}>
-      <AuthProvider>
-        <ToastProvider>
-          <AppShell>{children}</AppShell>
-        </ToastProvider>
-      </AuthProvider>
+      <MotionConfig reducedMotion="user">
+        <AuthProvider>
+          <TooltipProvider delayDuration={200} skipDelayDuration={300}>
+            <ToastProvider>
+              <AppShell>{children}</AppShell>
+            </ToastProvider>
+          </TooltipProvider>
+        </AuthProvider>
+      </MotionConfig>
     </I18nextProvider>
   );
 }

@@ -3,6 +3,7 @@
 import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { Check, UserCog } from '@/components/animate-ui/icons';
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui';
 import { authService, useAuth } from '@/features/auth';
 import { isMockUiEnabled } from '@/lib/constants';
 
@@ -84,18 +85,24 @@ export function MockRoleFab() {
         </div>
       )}
 
-      <button
-        type="button"
-        className="mock-fab-btn"
-        aria-expanded={open}
-        aria-haspopup="menu"
-        aria-label={`${t('auth.mockSwitchLabel')} ${currentLabel}`}
-        title={t('auth.mockBadge')}
-        onClick={() => setOpen((prev) => !prev)}
-      >
-        <UserCog size={18} animateOnHover aria-hidden="true" />
-        <span>{currentLabel}</span>
-      </button>
+      <Tooltip>
+        <TooltipTrigger asChild>
+          <button
+            type="button"
+            className="mock-fab-btn"
+            aria-expanded={open}
+            aria-haspopup="menu"
+            aria-label={`${t('auth.mockSwitchLabel')} ${currentLabel}`}
+            onClick={() => setOpen((prev) => !prev)}
+          >
+            <UserCog size={18} animateOnHover aria-hidden="true" />
+            <span>{currentLabel}</span>
+          </button>
+        </TooltipTrigger>
+        <TooltipContent side="top" sideOffset={6}>
+          {t('auth.mockBadge')}
+        </TooltipContent>
+      </Tooltip>
     </div>
   );
 }

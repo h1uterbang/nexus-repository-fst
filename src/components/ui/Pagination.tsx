@@ -114,7 +114,7 @@ export function PaginationPrevious({
         className={styles.navLink}
       >
         <ChevronLeft size={16} aria-hidden="true" />
-        <span>{text}</span>
+        <span className={styles.navLabel}>{text}</span>
       </PaginationLink>
     </AnimateIcon>
   );
@@ -143,7 +143,7 @@ export function PaginationNext({
         aria-label={text}
         className={styles.navLink}
       >
-        <span>{text}</span>
+        <span className={styles.navLabel}>{text}</span>
         <ChevronRight size={16} aria-hidden="true" />
       </PaginationLink>
     </AnimateIcon>
@@ -162,7 +162,24 @@ export function PaginationEllipsis({ className = '' }: { className?: string }) {
   );
 }
 
-function getPageItems(page: number, totalPages: number): Array<number | 'ellipsis-left' | 'ellipsis-right'> {
+function getPageItems(
+  page: number,
+  totalPages: number,
+  isMobile: boolean
+): Array<number | 'ellipsis-left' | 'ellipsis-right'> {
+  if (isMobile) {
+    if (totalPages <= 5) {
+      return Array.from({ length: totalPages }, (_, idx) => idx + 1);
+    }
+    if (page <= 2) {
+      return [1, 2, 3, 'ellipsis-right', totalPages];
+    }
+    if (page >= totalPages - 1) {
+      return [1, 'ellipsis-left', totalPages - 2, totalPages - 1, totalPages];
+    }
+    return [1, 'ellipsis-left', page, 'ellipsis-right', totalPages];
+  }
+
   if (totalPages <= 7) {
     return Array.from({ length: totalPages }, (_, idx) => idx + 1);
   }
@@ -197,9 +214,24 @@ export function Pagination({
   onPageChange,
   getPageHref,
 }: PaginationProps) {
+  const [isMobile, setIsMobile] = React.useState(false);
+
+  React.useEffect(() => {
+    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return;
+    const mq = window.matchMedia('(max-width: 640px)');
+    const sync = () => setIsMobile(mq.matches);
+    sync();
+    if (typeof mq.addEventListener === 'function') {
+      mq.addEventListener('change', sync);
+      return () => mq.removeEventListener('change', sync);
+    }
+    mq.addListener(sync);
+    return () => mq.removeListener(sync);
+  }, []);
+
   if (totalPages <= 1) return null;
 
-  const pageItems = getPageItems(page, totalPages);
+  const pageItems = getPageItems(page, totalPages, isMobile);
 
   const handleLinkClick = (
     e: React.MouseEvent<HTMLElement>,

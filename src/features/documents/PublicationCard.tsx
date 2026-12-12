@@ -51,8 +51,7 @@ export const PublicationCard = React.memo(function PublicationCard({
 
           <BookmarkButton
             isBookmarked={isBookmarked}
-            label={isBookmarked ? t('bookmarks.remove') : t('bookmarks.add')}
-            title={isBookmarked ? t('bookmarks.remove') : t('common.save')}
+            label={isBookmarked ? t('bookmarks.removeTooltip') : t('bookmarks.add')}
             onClick={() => onToggleBookmark(doc.id)}
           />
         </div>

@@ -14,7 +14,7 @@ export const DOCUMENT_STATUSES: readonly DocumentStatus[] = [
   'archived',
 ] as const;
 
-export const PAGE_SIZE = 12;
+export const PAGE_SIZE = 20;
 
 export const MAX_PDF_SIZE = 20 * 1024 * 1024; // 20 MB (selaras dengan bucket pdf-documents)
 

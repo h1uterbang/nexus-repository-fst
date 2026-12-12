@@ -20,6 +20,7 @@ import {
   X,
 } from '@/components/animate-ui/icons';
 import { useAuth } from '@/features/auth';
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui';
 import { LanguageSwitcher } from './LanguageSwitcher';
 
 export function Navbar() {
@@ -28,7 +29,8 @@ export function Navbar() {
   const router = useRouter();
   const { session, profile, isAdmin, signOut } = useAuth();
   const isHome = pathname === '/';
-  const isAuthRoute = pathname === '/login' || pathname === '/register';
+  const isLoginRoute = pathname === '/login';
+  const isAuthRoute = isLoginRoute || pathname === '/register';
 
   const [menuOpen, setMenuOpen] = React.useState(false);
   const [accountOpen, setAccountOpen] = React.useState(false);
@@ -39,6 +41,7 @@ export function Navbar() {
   const lastScrollY = React.useRef(0);
   const rafIdRef = React.useRef<number | null>(null);
   const modalRef = React.useRef<HTMLDivElement>(null);
+  const navBarRef = React.useRef<HTMLDivElement>(null);
   const accountWrapRef = React.useRef<HTMLDivElement>(null);
   const lastTriggerRef = React.useRef<HTMLButtonElement | null>(null);
 
@@ -60,6 +63,15 @@ export function Navbar() {
       label: t('nav.dashboard'),
       aliases: ['/metrik', '/dashboard'],
     },
+    ...(isAdmin
+      ? [
+          {
+            href: '/admin/moderasi',
+            label: t('nav.adminModeration'),
+            aliases: ['/admin/moderasi', '/admin/documents'],
+          },
+        ]
+      : []),
   ];
 
   const navItems = [
@@ -95,10 +107,10 @@ export function Navbar() {
     ...(isAdmin
       ? [
           {
-            href: '/admin/documents',
-            label: t('nav.adminDocuments'),
+            href: '/admin/moderasi',
+            label: t('nav.adminModeration'),
             Icon: FolderCog,
-            aliases: ['/admin/documents'],
+            aliases: ['/admin/moderasi', '/admin/documents'],
           },
         ]
       : []),
@@ -107,7 +119,7 @@ export function Navbar() {
   React.useEffect(() => {
     setMenuOpen(false);
     setAccountOpen(false);
-  }, [pathname]);
+  }, [pathname, isHome]);
 
   React.useEffect(() => {
     if (!accountOpen) return;
@@ -133,14 +145,20 @@ export function Navbar() {
       const currentY = Math.max(0, window.scrollY || 0);
       const delta = currentY - lastScrollY.current;
 
-      setScrolled(currentY > 12);
+      setScrolled(currentY > 4);
 
-      const hero = document.querySelector('.hero-band');
-      if (!hero) {
+      if (!isHome) {
         setPastHero(true);
       } else {
-        const navHeight = window.innerWidth <= 768 ? 64 : 72;
-        setPastHero(hero.getBoundingClientRect().bottom <= navHeight);
+        const hero = document.querySelector('.hero-band');
+        if (!hero) {
+          setPastHero(false);
+        } else {
+          const navBottom =
+            navBarRef.current?.getBoundingClientRect().bottom ??
+            (window.innerWidth <= 768 ? 64 : 72);
+          setPastHero(hero.getBoundingClientRect().bottom <= navBottom);
+        }
       }
 
       if (currentY <= 48) {
@@ -173,7 +191,7 @@ export function Navbar() {
         rafIdRef.current = null;
       }
     };
-  }, [pathname]);
+  }, [pathname, isHome]);
 
   React.useEffect(() => {
     if (!menuOpen) return;
@@ -235,7 +253,7 @@ export function Navbar() {
         data-auth={isAuthRoute ? 'true' : undefined}
         aria-label={t('app.name')}
       >
-        <div className="hero-top-nav-bar">
+        <div ref={navBarRef} className="hero-top-nav-bar">
           <div className="hero-top-nav-inner">
           <Link
             href="/"
@@ -256,13 +274,28 @@ export function Navbar() {
               className="hero-top-logo"
             />
             <span className="hero-top-brand-title">
-              <ShimmeringText
-                text={t('app.name')}
-                duration={2.8}
-                wave={false}
-                color="var(--brand-shimmer-base)"
-                shimmeringColor="var(--brand-shimmer-highlight)"
-              />
+              {isLoginRoute ? (
+                t('app.name')
+              ) : isAuthRoute ? (
+                <ShimmeringText
+                  text={t('app.name')}
+                  duration={1.6}
+                  wave={false}
+                  color="rgba(255, 255, 255, 0.72)"
+                  shimmeringColor="var(--color-white)"
+                />
+              ) : (
+                <ShimmeringText
+                  key={`brand-${surface}`}
+                  text={t('app.name')}
+                  duration={2.8}
+                  wave={false}
+                  color={surface === 'light' ? 'var(--color-gray-900)' : 'var(--color-white)'}
+                  shimmeringColor={
+                    surface === 'light' ? 'var(--color-royal-avatar)' : 'var(--color-gold-400)'
+                  }
+                />
+              )}
             </span>
           </Link>
 
@@ -291,21 +324,27 @@ export function Navbar() {
 
             {session ? (
               <div ref={accountWrapRef} className="hero-top-account-wrap">
-                <button
-                  type="button"
-                  className="hero-top-avatar"
-                  aria-expanded={accountOpen}
-                  aria-haspopup="menu"
-                  aria-label={t('nav.accountMenu')}
-                  title={fullName}
-                  onClick={() => setAccountOpen((prev) => !prev)}
-                >
-                  {initials ? (
-                    <span className="hero-top-account-initials">{initials}</span>
-                  ) : (
-                    <UserCheck size={18} aria-hidden="true" />
-                  )}
-                </button>
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <button
+                      type="button"
+                      className="hero-top-avatar"
+                      aria-expanded={accountOpen}
+                      aria-haspopup="menu"
+                      aria-label={t('nav.accountMenu')}
+                      onClick={() => setAccountOpen((prev) => !prev)}
+                    >
+                      {initials ? (
+                        <span className="hero-top-account-initials">{initials}</span>
+                      ) : (
+                        <UserCheck size={18} aria-hidden="true" />
+                      )}
+                    </button>
+                  </TooltipTrigger>
+                  <TooltipContent side="bottom" sideOffset={6}>
+                    {fullName}
+                  </TooltipContent>
+                </Tooltip>
 
                 {accountOpen && (
                   <div
@@ -356,18 +395,25 @@ export function Navbar() {
               </Link>
             )}
 
-            <AnimateIcon animateOnHover asChild>
-              <button
-                type="button"
-                className="hero-top-toggle"
-                aria-expanded={menuOpen}
-                aria-controls="morph-nav-modal"
-                aria-label={t('nav.toggleMenu')}
-                onClick={openMenu}
-              >
-                <Menu size={20} aria-hidden="true" />
-              </button>
-            </AnimateIcon>
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <AnimateIcon animateOnHover asChild>
+                  <button
+                    type="button"
+                    className="hero-top-toggle"
+                    aria-expanded={menuOpen}
+                    aria-controls="morph-nav-modal"
+                    aria-label={t('nav.toggleMenu')}
+                    onClick={openMenu}
+                  >
+                    <Menu size={20} aria-hidden="true" />
+                  </button>
+                </AnimateIcon>
+              </TooltipTrigger>
+              <TooltipContent side="bottom" sideOffset={6}>
+                {t('nav.toggleMenu')}
+              </TooltipContent>
+            </Tooltip>
           </div>
           </div>
         </div>
@@ -412,26 +458,45 @@ export function Navbar() {
             tabIndex={menuOpen ? 0 : -1}
             onClick={closeMenu}
           >
-            <ShimmeringText
-              text={t('app.name')}
-              duration={2.8}
-              wave={false}
-              color="var(--color-navy-950)"
-              shimmeringColor="var(--color-primary)"
-            />
+            {isLoginRoute ? (
+              t('app.name')
+            ) : isAuthRoute ? (
+              <ShimmeringText
+                text={t('app.name')}
+                duration={1.6}
+                wave={false}
+                color="rgba(255, 255, 255, 0.72)"
+                shimmeringColor="var(--color-white)"
+              />
+            ) : (
+              <ShimmeringText
+                text={t('app.name')}
+                duration={2.8}
+                wave={false}
+                color="var(--color-navy-950)"
+                shimmeringColor="var(--color-primary)"
+              />
+            )}
           </Link>
 
-          <AnimateIcon animateOnHover asChild>
-            <button
-              type="button"
-              className="morph-nav-toggle"
-              aria-label={t('common.close')}
-              tabIndex={menuOpen ? 0 : -1}
-              onClick={closeMenu}
-            >
-              <X size={20} aria-hidden="true" />
-            </button>
-          </AnimateIcon>
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <AnimateIcon animateOnHover asChild>
+                <button
+                  type="button"
+                  className="morph-nav-toggle"
+                  aria-label={t('common.close')}
+                  tabIndex={menuOpen ? 0 : -1}
+                  onClick={closeMenu}
+                >
+                  <X size={20} aria-hidden="true" />
+                </button>
+              </AnimateIcon>
+            </TooltipTrigger>
+            <TooltipContent side="bottom" sideOffset={6}>
+              {t('common.close')}
+            </TooltipContent>
+          </Tooltip>
         </div>
 
         <div className="morph-nav-body">

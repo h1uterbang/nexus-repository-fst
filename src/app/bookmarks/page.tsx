@@ -1,10 +1,17 @@
 'use client';
 
 import React from 'react';
+import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import { AnimatePresence, motion } from 'motion/react';
 import { useTranslation } from 'react-i18next';
-import { AnimateIcon, Download } from '@/components/animate-ui/icons';
+import { AnimateIcon, Download, Pencil } from '@/components/animate-ui/icons';
+import type { EditPublicationSavePayload } from '@/components/modals/EditPublicationModal';
+
+const EditPublicationModal = dynamic(
+  () => import('@/components/modals/EditPublicationModal').then((m) => m.EditPublicationModal),
+  { ssr: false }
+);
 import {
   AlertDialog,
   AlertDialogAction,
@@ -15,6 +22,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
   Badge,
+  Button,
   Card,
   EmptyState,
   ErrorState,
@@ -28,16 +36,18 @@ import { catalogService } from '@/features/catalog/catalogService';
 import { documentService } from '@/features/documents/documentService';
 import { PublicationCard } from '@/features/documents/PublicationCard';
 import { storageService } from '@/features/documents/storageService';
-import type { SupportedLang } from '@/lib/constants';
+import { useResponsivePageSize } from '@/hooks/useResponsivePageSize';
+import { isMockUiEnabled, type SupportedLang } from '@/lib/constants';
+import { subscribeMockState } from '@/lib/mock/store';
 import type { DocumentRow, StudyProgram } from '@/types';
 
 type CollectionTab = 'submissions' | 'saved';
-const COLLECTION_PAGE_SIZE = 6;
 
 export default function BookmarksPage() {
   const { t, i18n } = useTranslation();
   const { user } = useAuth();
   const { showToast } = useToast();
+  const pageSize = useResponsivePageSize(20, 15);
   const lang = (i18n.language?.slice(0, 2) || 'id') as SupportedLang;
 
   const [activeTab, setActiveTab] = React.useState<CollectionTab>('submissions');
@@ -52,6 +62,8 @@ export default function BookmarksPage() {
   const [error, setError] = React.useState(false);
   const [pendingRemoveDoc, setPendingRemoveDoc] = React.useState<DocumentRow | null>(null);
   const [removeDialogOpen, setRemoveDialogOpen] = React.useState(false);
+  const [reviseTarget, setReviseTarget] = React.useState<DocumentRow | null>(null);
+  const [revising, setRevising] = React.useState(false);
 
   const load = React.useCallback(async () => {
     if (!user?.id) return;
@@ -75,6 +87,13 @@ export default function BookmarksPage() {
 
   React.useEffect(() => {
     void load();
+  }, [load]);
+
+  React.useEffect(() => {
+    if (!isMockUiEnabled) return;
+    return subscribeMockState(() => {
+      void load();
+    });
   }, [load]);
 
   const getProgramName = (code: string | null) => {
@@ -111,18 +130,18 @@ export default function BookmarksPage() {
     void handleRemoveBookmark(docId);
   };
 
-  const submissionsTotalPages = Math.max(1, Math.ceil(submissions.length / COLLECTION_PAGE_SIZE));
-  const safeSubmissionsPage = Math.min(submissionsPage, submissionsTotalPages);
+  const submissionsTotalPages = Math.max(1, Math.ceil(submissions.length / pageSize));
+  const safeSubmissionsPage = Math.max(1, Math.min(submissionsPage, submissionsTotalPages));
   const pagedSubmissions = submissions.slice(
-    (safeSubmissionsPage - 1) * COLLECTION_PAGE_SIZE,
-    safeSubmissionsPage * COLLECTION_PAGE_SIZE
+    (safeSubmissionsPage - 1) * pageSize,
+    safeSubmissionsPage * pageSize
   );
 
-  const savedTotalPages = Math.max(1, Math.ceil(savedItems.length / COLLECTION_PAGE_SIZE));
-  const safeSavedPage = Math.min(savedPage, savedTotalPages);
+  const savedTotalPages = Math.max(1, Math.ceil(savedItems.length / pageSize));
+  const safeSavedPage = Math.max(1, Math.min(savedPage, savedTotalPages));
   const pagedSavedItems = savedItems.slice(
-    (safeSavedPage - 1) * COLLECTION_PAGE_SIZE,
-    safeSavedPage * COLLECTION_PAGE_SIZE
+    (safeSavedPage - 1) * pageSize,
+    safeSavedPage * pageSize
   );
 
   const handleDownload = async (doc: DocumentRow) => {
@@ -132,6 +151,44 @@ export default function BookmarksPage() {
     link.href = url;
     link.download = safeName;
     link.click();
+  };
+
+  const handleSaveRevision = async (payload: EditPublicationSavePayload) => {
+    if (!reviseTarget || revising) return;
+    setRevising(true);
+    try {
+      let nextPdfPath: string | undefined;
+      if (payload.replacementFile) {
+        nextPdfPath = await storageService.uploadPdf(
+          reviseTarget.id,
+          payload.replacementFile,
+          reviseTarget.uploaded_by ?? user?.id
+        );
+      }
+
+      const updateFields = {
+        title: payload.title,
+        category: payload.category,
+        study_program: payload.study_program,
+        year: payload.year,
+        authors: payload.authors,
+        abstract: payload.abstract,
+        ...(nextPdfPath ? { pdf_path: nextPdfPath } : {}),
+      };
+
+      const isRejected = reviseTarget.status === 'rejected';
+      const updated = isRejected
+        ? await documentService.resubmitDocument(reviseTarget.id, updateFields)
+        : await documentService.updateDocument(reviseTarget.id, updateFields);
+
+      setSubmissions((prev) => prev.map((d) => (d.id === updated.id ? updated : d)));
+      showToast(isRejected ? 'admin.resubmittedToast' : 'admin.editSavedToast', 'success');
+      setReviseTarget(null);
+    } catch {
+      showToast('auth.errors.unknown', 'error');
+    } finally {
+      setRevising(false);
+    }
   };
 
   return (
@@ -215,7 +272,13 @@ export default function BookmarksPage() {
                       </div>
 
                       <Badge
-                        variant={doc.status === 'published' ? 'primary' : 'default'}
+                        variant={
+                          doc.status === 'published'
+                            ? 'published'
+                            : doc.status === 'rejected'
+                              ? 'danger'
+                              : 'neutral'
+                        }
                       >
                         {t(`status.${doc.status}`)}
                       </Badge>
@@ -232,6 +295,16 @@ export default function BookmarksPage() {
                     {doc.abstract && (
                       <p className="doc-card-abstract">{doc.abstract}</p>
                     )}
+
+                    {doc.status === 'rejected' && doc.rejection_reason && (
+                      <div
+                        className="alert alert-error"
+                        style={{ marginBottom: 'var(--space-3)' }}
+                      >
+                        <strong>{t('collection.rejectionReasonLabel')}:</strong>{' '}
+                        {doc.rejection_reason}
+                      </div>
+                    )}
                   </div>
 
                   <div className="doc-card-actions">
@@ -245,6 +318,29 @@ export default function BookmarksPage() {
                         <span>{t('documents.downloadPdf')}</span>
                       </button>
                     </AnimateIcon>
+
+                    {(doc.status === 'rejected' || doc.status === 'pending') && (
+                      <Button
+                        type="button"
+                        variant={doc.status === 'rejected' ? 'primary' : 'secondary'}
+                        size="sm"
+                        className={
+                          doc.status === 'rejected'
+                            ? 'admin-card-decision-btn admin-card-decision-primary'
+                            : 'admin-card-decision-btn'
+                        }
+                        onClick={() => setReviseTarget(doc)}
+                      >
+                        <Pencil size={14} aria-hidden="true" />
+                        <span>
+                          {t(
+                            doc.status === 'rejected'
+                              ? 'collection.editAndResubmit'
+                              : 'common.edit'
+                          )}
+                        </span>
+                      </Button>
+                    )}
                   </div>
                 </Card>
                 ))}
@@ -304,6 +400,16 @@ export default function BookmarksPage() {
           </>
         )}
       </div>
+
+      <EditPublicationModal
+        open={Boolean(reviseTarget)}
+        mode="student"
+        doc={reviseTarget}
+        programs={programs}
+        busy={revising}
+        onClose={() => setReviseTarget(null)}
+        onSave={handleSaveRevision}
+      />
 
       <AlertDialog open={removeDialogOpen} onOpenChange={setRemoveDialogOpen}>
         <AlertDialogContent from="top">

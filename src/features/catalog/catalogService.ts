@@ -10,6 +10,7 @@ export interface CatalogSearchParams {
   program?: string;
   year?: number | null;
   page?: number;
+  pageSize?: number;
 }
 
 export const catalogService = {
@@ -37,8 +38,9 @@ export const catalogService = {
     total: number;
   }> {
     const page = Math.max(1, params.page ?? 1);
-    const from = (page - 1) * PAGE_SIZE;
-    const to = from + PAGE_SIZE - 1;
+    const effectivePageSize = Math.max(1, params.pageSize ?? PAGE_SIZE);
+    const from = (page - 1) * effectivePageSize;
+    const to = from + effectivePageSize - 1;
 
     if (isMockUiEnabled) {
       const q = (params.q ?? '').trim().toLowerCase();
