@@ -1,12 +1,22 @@
 'use client';
 
 import React from 'react';
+import dynamic from 'next/dynamic';
 import { useTranslation } from 'react-i18next';
 import { EmptyState, ErrorState, Skeleton } from '@/components/ui';
 import { catalogService } from '@/features/catalog/catalogService';
-import { StatsCharts } from '@/features/dashboard/StatsCharts';
 import { statsService } from '@/features/dashboard/statsService';
+import { isMockUiEnabled } from '@/lib/constants';
+import { subscribeMockState } from '@/lib/mock/store';
 import type { DocumentStat, StudyProgram } from '@/types';
+
+const StatsCharts = dynamic(
+  () => import('@/features/dashboard/StatsCharts').then((m) => m.StatsCharts),
+  {
+    ssr: false,
+    loading: () => <Skeleton height="22rem" />,
+  }
+);
 
 export interface DashboardClientProps {
   initialStats: DocumentStat[];
@@ -44,10 +54,17 @@ export function DashboardClient({
   }, []);
 
   React.useEffect(() => {
-    if (initialError) {
+    if (initialError || isMockUiEnabled) {
       void loadStats();
     }
   }, [initialError, loadStats]);
+
+  React.useEffect(() => {
+    if (!isMockUiEnabled) return;
+    return subscribeMockState(() => {
+      void loadStats();
+    });
+  }, [loadStats]);
 
   return (
     <div className="container">

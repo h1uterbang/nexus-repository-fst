@@ -8,7 +8,7 @@ export type Json =
 
 export type UserRole = 'admin' | 'user';
 export type DocumentCategory = 'Jurnal' | 'Skripsi' | 'Penelitian' | 'Artikel' | 'Laporan';
-export type DocumentStatus = 'draft' | 'published' | 'archived';
+export type DocumentStatus = 'draft' | 'pending' | 'published' | 'rejected' | 'archived';
 
 export interface Database {
   public: {
@@ -71,6 +71,9 @@ export interface Database {
           pdf_path: string;
           status: DocumentStatus;
           uploaded_by: string;
+          rejection_reason?: string | null;
+          verified_by?: string | null;
+          verified_at?: string | null;
           search_vector: unknown;
           created_at: string;
           updated_at: string;
@@ -87,6 +90,9 @@ export interface Database {
           pdf_path: string;
           status?: DocumentStatus;
           uploaded_by: string;
+          rejection_reason?: string | null;
+          verified_by?: string | null;
+          verified_at?: string | null;
           created_at?: string;
           updated_at?: string;
         };
@@ -102,6 +108,9 @@ export interface Database {
           pdf_path?: string;
           status?: DocumentStatus;
           uploaded_by?: string;
+          rejection_reason?: string | null;
+          verified_by?: string | null;
+          verified_at?: string | null;
           created_at?: string;
           updated_at?: string;
         };

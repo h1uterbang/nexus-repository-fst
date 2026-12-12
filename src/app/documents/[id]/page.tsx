@@ -6,10 +6,8 @@ import { useParams, useRouter } from 'next/navigation';
 import { useTranslation } from 'react-i18next';
 import {
   AnimateIcon,
-  ArrowLeft,
   Download,
   ExternalLink,
-  FileText,
   Lock,
   Star,
   Trash2,
@@ -25,6 +23,9 @@ import {
   ErrorState,
   IconButton,
   Skeleton,
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
   useToast,
 } from '@/components/ui';
 import { useAuth } from '@/features/auth';
@@ -34,7 +35,8 @@ import { documentService } from '@/features/documents/documentService';
 import { storageService } from '@/features/documents/storageService';
 import { historyService } from '@/features/history/historyService';
 import { reviewService } from '@/features/reviews/reviewService';
-import type { SupportedLang } from '@/lib/constants';
+import { isMockUiEnabled, type SupportedLang } from '@/lib/constants';
+import { subscribeMockState } from '@/lib/mock/store';
 import { formatDate } from '@/lib/format';
 import type {
   DocumentRatingSummary,
@@ -42,6 +44,7 @@ import type {
   DocumentRow,
   StudyProgram,
 } from '@/types';
+import styles from './DocumentDetail.module.css';
 
 export default function DocumentDetailPage() {
   const { t, i18n } = useTranslation();
@@ -66,6 +69,7 @@ export default function DocumentDetailPage() {
   const [savingReview, setSavingReview] = React.useState(false);
   const [deleteReviewId, setDeleteReviewId] = React.useState<string | null>(null);
   const [downloadingPdf, setDownloadingPdf] = React.useState(false);
+  const hasRecordedAccessRef = React.useRef<string | null>(null);
 
   const loginRedirectUrl = `/login?next=${encodeURIComponent(`/documents/${docId}`)}`;
 
@@ -93,7 +97,10 @@ export default function DocumentDetailPage() {
         ]);
         setBookmarked(isBm);
         setPreviewUrl(signed);
-        historyService.recordAccess(user.id, foundDoc.id);
+        if (hasRecordedAccessRef.current !== foundDoc.id) {
+          hasRecordedAccessRef.current = foundDoc.id;
+          historyService.recordAccess(user.id, foundDoc.id);
+        }
       } else {
         setBookmarked(false);
         setPreviewUrl(null);
@@ -107,6 +114,13 @@ export default function DocumentDetailPage() {
 
   React.useEffect(() => {
     void loadAll();
+  }, [loadAll]);
+
+  React.useEffect(() => {
+    if (!isMockUiEnabled) return;
+    return subscribeMockState(() => {
+      void loadAll();
+    });
   }, [loadAll]);
 
   const handleToggleBookmark = async () => {
@@ -203,15 +217,25 @@ export default function DocumentDetailPage() {
   }, [doc?.study_program, programs, lang]);
 
   return (
-    <div className="container">
-      <div style={{ marginBottom: 'var(--space-4)' }}>
-        <AnimateIcon animateOnHover asChild>
-          <Link href="/documents" className="btn btn-secondary btn-sm">
-            <ArrowLeft size={16} aria-hidden="true" />
-            <span>{t('documents.backToCatalog')}</span>
+    <div className={`container ${styles.page}`}>
+      {doc && (
+        <nav className={styles.breadcrumbs} aria-label="Breadcrumb">
+          <Link href="/publikasi" className={styles.breadcrumbLink}>
+            {t('documents.backShort')}
           </Link>
-        </AnimateIcon>
-      </div>
+          <span className={styles.breadcrumbSep} aria-hidden="true">/</span>
+          <Link
+            href={`/publikasi?category=${encodeURIComponent(doc.category)}`}
+            className={styles.breadcrumbLink}
+          >
+            {t(`category.${doc.category}`)}
+          </Link>
+          <span className={styles.breadcrumbSep} aria-hidden="true">/</span>
+          <span className={styles.breadcrumbCurrent} aria-current="page">
+            {t('documents.breadcrumbDetail')}
+          </span>
+        </nav>
+      )}
 
       {loading ? (
         <Card>
@@ -231,275 +255,308 @@ export default function DocumentDetailPage() {
           title={t('common.notFoundTitle')}
           description={t('documents.notFound')}
           action={
-            <Link href="/documents" className="btn btn-primary">
+            <Link href="/publikasi" className="btn btn-primary">
               {t('documents.backToCatalog')}
             </Link>
           }
         />
       ) : (
-        <div style={{ display: 'grid', gap: 'var(--space-6)' }}>
-          <Card>
-            <div
-              style={{
-                display: 'flex',
-                justifyContent: 'space-between',
-                alignItems: 'flex-start',
-                gap: 'var(--space-4)',
-                flexWrap: 'wrap',
-              }}
-            >
-              <div>
-                <div
-                  style={{
-                    display: 'flex',
-                    gap: 'var(--space-2)',
-                    flexWrap: 'wrap',
-                    marginBottom: 'var(--space-2)',
-                  }}
-                >
-                  <Badge variant="primary">{t(`category.${doc.category}`)}</Badge>
-                  <Badge>{programName}</Badge>
-                  {doc.year && <Badge>{doc.year}</Badge>}
-                </div>
-                <h1 className="doc-detail-title">{doc.title}</h1>
+        <article className={styles.sheetCard}>
+          <section className={styles.heroSection}>
+            <div className={styles.heroTop}>
+              <div className={styles.heroMeta}>
+                <span className={styles.heroCategory}>{t(`category.${doc.category}`)}</span>
+                <span aria-hidden="true">·</span>
+                <span>{programName}</span>
+                {doc.year && (
+                  <>
+                    <span aria-hidden="true">·</span>
+                    <span>{doc.year}</span>
+                  </>
+                )}
               </div>
 
-              <div className="doc-detail-actions">
-                <AnimateIcon animateOnHover asChild>
-                  <a href="#pdf-preview" className="btn btn-primary">
-                    <FileText size={18} aria-hidden="true" />
-                    <span>{t('documents.readPreviewPdf')}</span>
-                  </a>
-                </AnimateIcon>
+              <BookmarkButton
+                isBookmarked={bookmarked}
+                label={bookmarked ? t('bookmarks.removeTooltip') : t('bookmarks.add')}
+                onClick={handleToggleBookmark}
+              />
+            </div>
 
-                <AnimatedButton variant="secondary" loading={downloadingPdf} onClick={handleDownload}>
-                  <Download size={18} aria-hidden="true" />
-                  <span>
-                    {downloadingPdf ? t('documents.downloadingPdf') : t('documents.downloadPdf')}
-                  </span>
-                </AnimatedButton>
+            <h1 className={styles.heroTitle}>{doc.title}</h1>
+            <p className={styles.heroAuthors}>{doc.authors.join(', ')}</p>
 
-                <AnimatedCopyButton
-                  text={citationText}
-                  label={t('documents.copyCitation')}
-                  copiedLabel={t('documents.citationCopied')}
-                  onCopied={() => showToast('documents.citationCopiedToast', 'success')}
-                />
+            <div className={styles.actionBar}>
+              <AnimatedButton
+                variant="primary"
+                className={styles.primaryBtn}
+                loading={downloadingPdf}
+                onClick={handleDownload}
+              >
+                <Download size={16} aria-hidden="true" />
+                <span className={styles.labelDesktop}>
+                  {downloadingPdf ? t('documents.downloadingPdf') : t('documents.downloadPdf')}
+                </span>
+                <span className={styles.labelMobile}>{t('documents.downloadShort')}</span>
+              </AnimatedButton>
 
-                {previewUrl && (
-                  <AnimateIcon animateOnHover asChild>
+              <AnimatedCopyButton
+                text={citationText}
+                label={t('documents.copyCitation')}
+                copiedLabel={t('documents.citationCopied')}
+                className={`${styles.citationBtn} ${styles.citationBtnDesktop}`}
+                onCopied={() => showToast('documents.citationCopiedToast', 'success')}
+              />
+
+              <AnimatedCopyButton
+                text={citationText}
+                label={t('documents.citeShort')}
+                copiedLabel={t('documents.citationCopied')}
+                className={`${styles.citationBtn} ${styles.citationBtnMobile}`}
+                onCopied={() => showToast('documents.citationCopiedToast', 'success')}
+              />
+
+              {previewUrl && (
+                <Tooltip>
+                  <TooltipTrigger asChild>
                     <a
                       href={previewUrl}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="btn btn-outline"
+                      className={styles.iconActionBtn}
+                      aria-label={t('documents.openInNewTabTooltip')}
                     >
                       <ExternalLink size={16} aria-hidden="true" />
+                    </a>
+                  </TooltipTrigger>
+                  <TooltipContent side="top" sideOffset={6}>
+                    {t('documents.openInNewTabTooltip')}
+                  </TooltipContent>
+                </Tooltip>
+              )}
+            </div>
+          </section>
+
+          <div className={styles.editorialGrid}>
+            <div className={styles.leftCol}>
+              {(doc.abstract || doc.keywords.length > 0) && (
+                <section className={styles.sectionBlock}>
+                  <h2 className={styles.sectionTitle}>{t('documents.abstract')}</h2>
+                  {doc.abstract && <p className={styles.abstractText}>{doc.abstract}</p>}
+                  {doc.keywords.length > 0 && (
+                    <div className={styles.keywordsWrap}>
+                      {doc.keywords.map((kw) => (
+                        <Badge key={kw} variant="neutral">
+                          {kw}
+                        </Badge>
+                      ))}
+                    </div>
+                  )}
+                </section>
+              )}
+
+              <section className={styles.sectionBlock}>
+                <div className={styles.pdfHeader}>
+                  <h2 id="pdf-preview" className={styles.sectionTitle}>
+                    {t('documents.pdfCardTitle')}
+                  </h2>
+                  {previewUrl && (
+                    <a
+                      href={previewUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className={styles.pdfOpenLink}
+                    >
+                      <ExternalLink size={15} aria-hidden="true" />
                       <span>{t('documents.openNewTab')}</span>
                     </a>
-                  </AnimateIcon>
+                  )}
+                </div>
+
+                {!session ? (
+                  <EmptyState
+                    icon={<Lock size={28} />}
+                    title={t('documents.previewTitle')}
+                    description={t('documents.loginForPreview')}
+                    action={
+                      <Link href={loginRedirectUrl} className="btn btn-primary">
+                        {t('auth.submitLogin')}
+                      </Link>
+                    }
+                  />
+                ) : previewUrl ? (
+                  <iframe
+                    title={doc.title}
+                    src={previewUrl}
+                    loading="lazy"
+                    className={styles.pdfFrame}
+                  />
+                ) : (
+                  <p className={styles.abstractText}>{t('documents.previewFallback')}</p>
+                )}
+              </section>
+            </div>
+
+            <aside className={styles.rightCol}>
+              <section className={styles.sectionBlock}>
+                <h2 className={styles.sectionTitle}>{t('documents.infoCardTitle')}</h2>
+                <dl className={styles.infoList}>
+                  <div className={styles.infoItem}>
+                    <dt className={styles.infoLabel}>{t('documents.form.category')}</dt>
+                    <dd className={styles.infoValue}>{t(`category.${doc.category}`)}</dd>
+                  </div>
+                  <div className={styles.infoItem}>
+                    <dt className={styles.infoLabel}>{t('documents.program')}</dt>
+                    <dd className={styles.infoValue}>{programName}</dd>
+                  </div>
+                  {doc.year && (
+                    <div className={styles.infoItem}>
+                      <dt className={styles.infoLabel}>{t('documents.year')}</dt>
+                      <dd className={styles.infoValue}>{doc.year}</dd>
+                    </div>
+                  )}
+                  <div className={styles.infoItem}>
+                    <dt className={styles.infoLabel}>{t('documents.authors')}</dt>
+                    <dd className={styles.infoValue}>{doc.authors.join(', ')}</dd>
+                  </div>
+                </dl>
+              </section>
+
+              <section className={styles.sectionBlock}>
+                <h2 className={styles.sectionTitle}>{t('reviews.title')}</h2>
+
+                {summary ? (
+                  <p className={styles.ratingSummary}>
+                    <Star
+                      size={16}
+                      fill="currentColor"
+                      className={styles.ratingStar}
+                      aria-hidden="true"
+                    />
+                    <span>
+                      {t('reviews.average', {
+                        avg: summary.avg_rating ?? 0,
+                        count: summary.review_count,
+                      })}
+                    </span>
+                  </p>
+                ) : (
+                  <p className={styles.loginPromptText} style={{ marginBottom: 'var(--space-4)' }}>
+                    {t('reviews.noReviews')}
+                  </p>
                 )}
 
-                <BookmarkButton
-                  isBookmarked={bookmarked}
-                  label={bookmarked ? t('bookmarks.remove') : t('bookmarks.add')}
-                  title={bookmarked ? t('bookmarks.remove') : t('common.save')}
-                  onClick={handleToggleBookmark}
-                />
-              </div>
-            </div>
-
-            <p className="doc-detail-authors" style={{ color: 'var(--color-muted-foreground)' }}>
-              <strong>{t('documents.authors')}:</strong> {doc.authors.join(', ')}
-            </p>
-
-            {doc.abstract && (
-              <div className="measure doc-detail-abstract">
-                <h2>{t('documents.abstract')}</h2>
-                <p>{doc.abstract}</p>
-              </div>
-            )}
-
-            {doc.keywords.length > 0 && (
-              <div style={{ display: 'flex', gap: 'var(--space-2)', flexWrap: 'wrap' }}>
-                {doc.keywords.map((kw) => (
-                  <Badge key={kw}>{kw}</Badge>
-                ))}
-              </div>
-            )}
-          </Card>
-
-          <Card>
-            <h2 id="pdf-preview">{t('documents.previewTitle')}</h2>
-            {!session ? (
-              <EmptyState
-                icon={<Lock size={28} />}
-                title={t('documents.previewTitle')}
-                description={t('documents.loginForPreview')}
-                action={
-                  <Link href={loginRedirectUrl} className="btn btn-primary">
-                    {t('auth.submitLogin')}
-                  </Link>
-                }
-              />
-            ) : previewUrl ? (
-              <iframe
-                title={doc.title}
-                src={previewUrl}
-                style={{
-                  width: '100%',
-                  height: '32rem',
-                  border: '1px solid var(--color-border)',
-                  borderRadius: 'var(--radius-md)',
-                }}
-              />
-            ) : (
-              <p>{t('documents.previewFallback')}</p>
-            )}
-          </Card>
-
-          <Card>
-            <h2>{t('reviews.title')}</h2>
-            {summary ? (
-              <p style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)' }}>
-                <Star
-                  size={18}
-                  fill="currentColor"
-                  style={{ color: 'var(--color-rating)' }}
-                  aria-hidden="true"
-                />
-                <span>
-                  {t('reviews.average', {
-                    avg: summary.avg_rating ?? 0,
-                    count: summary.review_count,
-                  })}
-                </span>
-              </p>
-            ) : (
-              <p style={{ color: 'var(--color-muted-foreground)' }}>{t('reviews.noReviews')}</p>
-            )}
-
-            {!session ? (
-              <div style={{ marginBottom: 'var(--space-6)' }}>
-                <p style={{ color: 'var(--color-muted-foreground)' }}>
-                  {t('documents.loginForReview')}
-                </p>
-                <Link href={loginRedirectUrl} className="btn btn-primary">
-                  {t('documents.loginToReviewBtn')}
-                </Link>
-              </div>
-            ) : (
-              <form onSubmit={handleReviewSubmit} style={{ marginBottom: 'var(--space-6)' }}>
-                <div className="field" role="radiogroup" aria-label={t('reviews.ratingLabel')}>
-                  <span className="field-label">{t('reviews.ratingLabel')}</span>
-                  <div style={{ display: 'flex', gap: 'var(--space-2)' }}>
-                    {[1, 2, 3, 4, 5].map((val) => (
-                      <button
-                        key={val}
-                        type="button"
-                        role="radio"
-                        aria-checked={ratingInput === val}
-                        aria-label={`${val} / 5`}
-                        className="icon-btn"
-                        onClick={() => setRatingInput(val)}
-                      >
-                        <Star
-                          size={18}
-                          fill={val <= ratingInput ? 'currentColor' : 'none'}
-                          style={{
-                            color:
-                              val <= ratingInput
-                                ? 'var(--color-rating)'
-                                : 'var(--color-muted-foreground)',
-                          }}
-                          aria-hidden="true"
-                        />
-                      </button>
-                    ))}
+                {!session ? (
+                  <div className={styles.loginPrompt}>
+                    <p className={styles.loginPromptText}>{t('documents.loginForReview')}</p>
+                    <Link href={loginRedirectUrl} className={styles.primaryBtn}>
+                      {t('documents.loginToReviewBtn')}
+                    </Link>
                   </div>
-                </div>
-
-                <div className="field">
-                  <label htmlFor="review-comment" className="field-label">
-                    {t('reviews.commentLabel')}
-                  </label>
-                  <textarea
-                    id="review-comment"
-                    className="textarea"
-                    maxLength={1000}
-                    value={commentInput}
-                    onChange={(e) => setCommentInput(e.target.value)}
-                  />
-                </div>
-
-                <AnimatedButton type="submit" loading={savingReview}>
-                  {t('reviews.submit')}
-                </AnimatedButton>
-              </form>
-            )}
-
-            <div style={{ display: 'grid', gap: 'var(--space-3)' }}>
-              {reviews.map((rev) => {
-                const canDelete = Boolean(session && (isAdmin || rev.user_id === user?.id));
-                return (
-                  <div
-                    key={rev.id}
-                    style={{
-                      padding: 'var(--space-4)',
-                      border: '1px solid var(--color-border)',
-                      borderRadius: 'var(--radius-md)',
-                    }}
-                  >
-                    <div
-                      style={{
-                        display: 'flex',
-                        justifyContent: 'space-between',
-                        alignItems: 'center',
-                        gap: 'var(--space-2)',
-                      }}
-                    >
-                      <strong>{rev.reviewer_name}</strong>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)' }}>
-                        <span style={{ display: 'inline-flex', alignItems: 'center', gap: 'var(--space-1)' }}>
-                          <Star
-                            size={16}
-                            fill="currentColor"
-                            style={{ color: 'var(--color-rating)' }}
-                            aria-hidden="true"
-                          />
-                          <span>{rev.rating}/5</span>
-                        </span>
-                        {canDelete && (
-                          <AnimateIcon animateOnHover asChild>
-                            <IconButton
-                              label={t('common.delete')}
-                              onClick={() => setDeleteReviewId(rev.id)}
-                            >
-                              <Trash2 size={16} aria-hidden="true" />
-                            </IconButton>
-                          </AnimateIcon>
-                        )}
+                ) : (
+                  <form className={styles.reviewForm} onSubmit={handleReviewSubmit}>
+                    <div className="field" role="radiogroup" aria-label={t('reviews.ratingLabel')}>
+                      <span className="field-label">{t('reviews.ratingLabel')}</span>
+                      <div className={styles.starRow}>
+                        {[1, 2, 3, 4, 5].map((val) => (
+                          <Tooltip key={val}>
+                            <TooltipTrigger asChild>
+                              <button
+                                type="button"
+                                role="radio"
+                                aria-checked={ratingInput === val}
+                                aria-label={`${val} / 5`}
+                                className={styles.starBtn}
+                                onClick={() => setRatingInput(val)}
+                              >
+                                <Star
+                                  size={18}
+                                  fill={val <= ratingInput ? 'currentColor' : 'none'}
+                                  style={{
+                                    color:
+                                      val <= ratingInput
+                                        ? 'var(--color-rating)'
+                                        : 'var(--color-muted-foreground)',
+                                  }}
+                                  aria-hidden="true"
+                                />
+                              </button>
+                            </TooltipTrigger>
+                            <TooltipContent side="top" sideOffset={6}>
+                              {`${val} / 5`}
+                            </TooltipContent>
+                          </Tooltip>
+                        ))}
                       </div>
                     </div>
-                    {rev.comment && (
-                      <p style={{ marginTop: 'var(--space-2)', marginBottom: 'var(--space-1)' }}>
-                        {rev.comment}
-                      </p>
-                    )}
-                    <span
-                      style={{
-                        fontSize: 'var(--font-size-xs)',
-                        color: 'var(--color-muted-foreground)',
-                      }}
+
+                    <div className="field">
+                      <label htmlFor="review-comment" className="field-label">
+                        {t('reviews.commentLabel')}
+                      </label>
+                      <textarea
+                        id="review-comment"
+                        rows={3}
+                        className={styles.reviewTextarea}
+                        maxLength={1000}
+                        value={commentInput}
+                        onChange={(e) => setCommentInput(e.target.value)}
+                      />
+                    </div>
+
+                    <AnimatedButton
+                      type="submit"
+                      className={styles.primaryBtn}
+                      loading={savingReview}
                     >
-                      {formatDate(rev.created_at, lang)}
-                    </span>
+                      {t('reviews.submit')}
+                    </AnimatedButton>
+                  </form>
+                )}
+
+                {reviews.length > 0 && (
+                  <div className={styles.reviewList}>
+                    {reviews.map((rev) => {
+                      const canDelete = Boolean(session && (isAdmin || rev.user_id === user?.id));
+                      return (
+                        <div key={rev.id} className={styles.reviewItem}>
+                          <div className={styles.reviewHeader}>
+                            <strong className={styles.reviewAuthor}>{rev.reviewer_name}</strong>
+                            <div className={styles.reviewScoreWrap}>
+                              <span className={styles.reviewScore}>
+                                <Star
+                                  size={14}
+                                  fill="currentColor"
+                                  className={styles.ratingStar}
+                                  aria-hidden="true"
+                                />
+                                <span>{rev.rating}/5</span>
+                              </span>
+                              {canDelete && (
+                                <AnimateIcon animateOnHover asChild>
+                                  <IconButton
+                                    label={t('common.delete')}
+                                    onClick={() => setDeleteReviewId(rev.id)}
+                                  >
+                                    <Trash2 size={15} aria-hidden="true" />
+                                  </IconButton>
+                                </AnimateIcon>
+                              )}
+                            </div>
+                          </div>
+                          {rev.comment && <p className={styles.reviewComment}>{rev.comment}</p>}
+                          <span className={styles.reviewDate}>
+                            {formatDate(rev.created_at, lang)}
+                          </span>
+                        </div>
+                      );
+                    })}
                   </div>
-                );
-              })}
-            </div>
-          </Card>
-        </div>
+                )}
+              </section>
+            </aside>
+          </div>
+        </article>
       )}
 
       <ConfirmDialog

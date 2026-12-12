@@ -22,12 +22,29 @@ export function AlertDialogPortal(props: AlertDialogPortalProps) {
   return <AlertDialogPrimitive.Portal {...props} />;
 }
 
+const MODAL_ENTER_TRANSITION = {
+  duration: 0.15,
+  ease: [0.16, 1, 0.3, 1] as const,
+};
+
+const MODAL_EXIT_TRANSITION = {
+  duration: 0.11,
+  ease: [0.4, 0, 1, 1] as const,
+};
+
 export type AlertDialogOverlayProps = AlertDialogPrimitive.Backdrop.Props;
 
-export function AlertDialogOverlay({ className = '', ...props }: AlertDialogOverlayProps) {
+export function AlertDialogOverlay({
+  className = '',
+  transition = MODAL_ENTER_TRANSITION,
+  exitTransition = MODAL_EXIT_TRANSITION,
+  ...props
+}: AlertDialogOverlayProps) {
   return (
     <AlertDialogPrimitive.Backdrop
       className={`${styles.overlay} ${className}`.trim()}
+      transition={transition}
+      exitTransition={exitTransition}
       {...props}
     />
   );
@@ -38,6 +55,8 @@ export type AlertDialogContentProps = AlertDialogPrimitive.Popup.Props;
 export function AlertDialogContent({
   from = 'top',
   className = '',
+  transition = MODAL_ENTER_TRANSITION,
+  exitTransition = MODAL_EXIT_TRANSITION,
   children,
   ...props
 }: AlertDialogContentProps) {
@@ -48,6 +67,8 @@ export function AlertDialogContent({
         <AlertDialogPrimitive.Popup
           from={from}
           className={`${styles.content} ${className}`.trim()}
+          transition={transition}
+          exitTransition={exitTransition}
           {...props}
         >
           {children}

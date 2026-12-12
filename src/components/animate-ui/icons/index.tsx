@@ -5,6 +5,8 @@ import {
   AlertCircle as LucideAlertCircle,
   AlertTriangle as LucideAlertTriangle,
   AlignLeft as LucideAlignLeft,
+  Archive as LucideArchive,
+  ArchiveRestore as LucideArchiveRestore,
   ArrowLeft as LucideArrowLeft,
   ArrowRight as LucideArrowRight,
   ArrowUpLeft as LucideArrowUpLeft,
@@ -15,7 +17,9 @@ import {
   Clock as LucideClock,
   EyeOff as LucideEyeOff,
   FileCheck as LucideFileCheck,
+  FolderArchive as LucideFolderArchive,
   FolderCog as LucideFolderCog,
+  FolderUp as LucideFolderUp,
   Globe as LucideGlobe,
   Home as LucideHome,
   Inbox as LucideInbox,
@@ -24,6 +28,8 @@ import {
   Lock as LucideLock,
   LogOut as LucideLogOut,
   Mail as LucideMail,
+  MoreVertical as LucideMoreVertical,
+  Pencil as LucidePencil,
   ShieldCheck as LucideShieldCheck,
   Star as LucideStar,
   UploadCloud as LucideUploadCloud,
@@ -81,6 +87,8 @@ function wrapLucideIcon(
 export const AlertCircle = wrapLucideIcon(LucideAlertCircle, 'AlertCircle');
 export const AlertTriangle = wrapLucideIcon(LucideAlertTriangle, 'AlertTriangle');
 export const AlignLeft = wrapLucideIcon(LucideAlignLeft, 'AlignLeft');
+export const Archive = wrapLucideIcon(LucideArchive, 'Archive');
+export const ArchiveRestore = wrapLucideIcon(LucideArchiveRestore, 'ArchiveRestore');
 export const ArrowLeft = wrapLucideIcon(LucideArrowLeft, 'ArrowLeft');
 export const ArrowRight = wrapLucideIcon(LucideArrowRight, 'ArrowRight');
 export const ArrowUpLeft = wrapLucideIcon(LucideArrowUpLeft, 'ArrowUpLeft');
@@ -91,7 +99,9 @@ export const ChevronDown = wrapLucideIcon(LucideChevronDown, 'ChevronDown');
 export const Clock = wrapLucideIcon(LucideClock, 'Clock');
 export const EyeOff = wrapLucideIcon(LucideEyeOff, 'EyeOff');
 export const FileCheck = wrapLucideIcon(LucideFileCheck, 'FileCheck');
+export const FolderArchive = wrapLucideIcon(LucideFolderArchive, 'FolderArchive');
 export const FolderCog = wrapLucideIcon(LucideFolderCog, 'FolderCog');
+export const FolderUp = wrapLucideIcon(LucideFolderUp, 'FolderUp');
 export const Globe = wrapLucideIcon(LucideGlobe, 'Globe');
 export const Home = wrapLucideIcon(LucideHome, 'Home');
 export const Inbox = wrapLucideIcon(LucideInbox, 'Inbox');
@@ -100,6 +110,8 @@ export const Loader2 = wrapLucideIcon(LucideLoader2, 'Loader2');
 export const Lock = wrapLucideIcon(LucideLock, 'Lock');
 export const LogOut = wrapLucideIcon(LucideLogOut, 'LogOut');
 export const Mail = wrapLucideIcon(LucideMail, 'Mail');
+export const MoreVertical = wrapLucideIcon(LucideMoreVertical, 'MoreVertical');
+export const Pencil = wrapLucideIcon(LucidePencil, 'Pencil');
 export const ShieldCheck = wrapLucideIcon(LucideShieldCheck, 'ShieldCheck');
 export const Star = wrapLucideIcon(LucideStar, 'Star');
 export const UploadCloud = wrapLucideIcon(LucideUploadCloud, 'UploadCloud');

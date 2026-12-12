@@ -116,7 +116,7 @@ export function DocumentForm({ initialDoc }: DocumentFormProps) {
         await documentService.createDocument(payload, user?.id ?? '', file);
       }
 
-      router.replace('/admin/documents');
+      router.replace('/admin/moderasi');
     } catch {
       setErrorMsg('auth.errors.unknown');
     } finally {
@@ -223,7 +223,7 @@ export function DocumentForm({ initialDoc }: DocumentFormProps) {
           <Button
             type="button"
             variant="secondary"
-            onClick={() => router.replace('/admin/documents')}
+            onClick={() => router.replace('/admin/moderasi')}
           >
             {t('common.cancel')}
           </Button>

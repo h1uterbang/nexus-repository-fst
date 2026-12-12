@@ -4,10 +4,10 @@ import React from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useTranslation } from 'react-i18next';
-import { ShimmeringText } from '@animate-ui/react/primitives/texts/shimmering';
 import { ChevronRight, Eye, EyeOff, GoogleIcon, Loader2 } from '@/components/animate-ui/icons';
 import { z } from 'zod';
 import LiquidChrome from '@/components/LiquidChrome';
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui';
 import { type SupportedLang } from '@/lib/constants';
 import { applyAppLanguage } from '@/lib/i18n';
 import { AppError } from '@/types';
@@ -386,21 +386,28 @@ export function DoubleSliderAuthCard({ initialMode = 'login' }: DoubleSliderAuth
                         loginFieldErrors.password ? styles.inputControlError : ''
                       }`}
                     />
-                    <button
-                      type="button"
-                      onClick={() => setShowLoginPassword((prev) => !prev)}
-                      tabIndex={isLogin ? 0 : -1}
-                      className={styles.passwordToggle}
-                      aria-label={
-                        showLoginPassword ? t('auth.hidePassword') : t('auth.showPassword')
-                      }
-                    >
-                      {showLoginPassword ? (
-                        <EyeOff size={16} animateOnHover aria-hidden="true" />
-                      ) : (
-                        <Eye size={16} animateOnHover aria-hidden="true" />
-                      )}
-                    </button>
+                    <Tooltip>
+                      <TooltipTrigger asChild>
+                        <button
+                          type="button"
+                          onClick={() => setShowLoginPassword((prev) => !prev)}
+                          tabIndex={isLogin ? 0 : -1}
+                          className={styles.passwordToggle}
+                          aria-label={
+                            showLoginPassword ? t('auth.hidePassword') : t('auth.showPassword')
+                          }
+                        >
+                          {showLoginPassword ? (
+                            <EyeOff size={16} animateOnHover aria-hidden="true" />
+                          ) : (
+                            <Eye size={16} animateOnHover aria-hidden="true" />
+                          )}
+                        </button>
+                      </TooltipTrigger>
+                      <TooltipContent side="top" sideOffset={6}>
+                        {showLoginPassword ? t('auth.hidePassword') : t('auth.showPassword')}
+                      </TooltipContent>
+                    </Tooltip>
                   </div>
                   {loginFieldErrors.password && (
                     <p className={styles.fieldError} role="alert">
@@ -567,21 +574,28 @@ export function DoubleSliderAuthCard({ initialMode = 'login' }: DoubleSliderAuth
                             regFieldErrors.password ? styles.inputControlError : ''
                           }`}
                         />
-                        <button
-                          type="button"
-                          onClick={() => setShowRegPassword((prev) => !prev)}
-                          tabIndex={!isLogin ? 0 : -1}
-                          className={styles.passwordToggle}
-                          aria-label={
-                            showRegPassword ? t('auth.hidePassword') : t('auth.showPassword')
-                          }
-                        >
-                          {showRegPassword ? (
-                            <EyeOff size={17} aria-hidden="true" />
-                          ) : (
-                            <Eye size={17} aria-hidden="true" />
-                          )}
-                        </button>
+                        <Tooltip>
+                          <TooltipTrigger asChild>
+                            <button
+                              type="button"
+                              onClick={() => setShowRegPassword((prev) => !prev)}
+                              tabIndex={!isLogin ? 0 : -1}
+                              className={styles.passwordToggle}
+                              aria-label={
+                                showRegPassword ? t('auth.hidePassword') : t('auth.showPassword')
+                              }
+                            >
+                              {showRegPassword ? (
+                                <EyeOff size={17} aria-hidden="true" />
+                              ) : (
+                                <Eye size={17} aria-hidden="true" />
+                              )}
+                            </button>
+                          </TooltipTrigger>
+                          <TooltipContent side="top" sideOffset={6}>
+                            {showRegPassword ? t('auth.hidePassword') : t('auth.showPassword')}
+                          </TooltipContent>
+                        </Tooltip>
                       </div>
                       {regFieldErrors.password && (
                         <p className={styles.fieldError} role="alert">
@@ -664,15 +678,7 @@ export function DoubleSliderAuthCard({ initialMode = 'login' }: DoubleSliderAuth
                   className={styles.brandEmblem}
                 />
                 <div className={styles.brandText}>
-                  <span className={styles.brandTitle}>
-                    <ShimmeringText
-                      text={t('auth.brandName')}
-                      duration={2.8}
-                      wave={false}
-                      color="var(--color-white)"
-                      shimmeringColor="var(--color-gold-400)"
-                    />
-                  </span>
+                  <span className={styles.brandTitle}>{t('auth.brandName')}</span>
                   <span className={styles.brandSubtitle}>{t('auth.brandInstitution')}</span>
                 </div>
               </Link>

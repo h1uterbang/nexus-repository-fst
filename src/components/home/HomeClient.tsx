@@ -24,8 +24,9 @@ import { catalogService } from '@/features/catalog/catalogService';
 import { statsService } from '@/features/dashboard/statsService';
 import { PublicationCard } from '@/features/documents/PublicationCard';
 import { storageService } from '@/features/documents/storageService';
-import { CATEGORIES, type SupportedLang } from '@/lib/constants';
+import { CATEGORIES, isMockUiEnabled, type SupportedLang } from '@/lib/constants';
 import { formatNumber } from '@/lib/format';
+import { subscribeMockState } from '@/lib/mock/store';
 import type { DocumentRow, DocumentStat, StudyProgram } from '@/types';
 
 export interface HomeClientProps {
@@ -103,10 +104,17 @@ export function HomeClient({
   }, []);
 
   React.useEffect(() => {
-    if (initialError) {
+    if (initialError || isMockUiEnabled) {
       void loadHomeData();
     }
   }, [initialError, loadHomeData]);
+
+  React.useEffect(() => {
+    if (!isMockUiEnabled) return;
+    return subscribeMockState(() => {
+      void loadHomeData();
+    });
+  }, [loadHomeData]);
 
   React.useEffect(() => {
     if (!user?.id) {
@@ -357,14 +365,6 @@ export function HomeClient({
                       abstractLines={2}
                     />
                   ))}
-                </div>
-                <div className="home-recent-mobile-cta">
-                  <AnimateIcon animateOnHover asChild>
-                    <Link href="/publikasi" className="btn btn-outline home-recent-view-all-mobile">
-                      <span>{t('home.viewAllDocs')}</span>
-                      <ChevronRight size={16} aria-hidden="true" />
-                    </Link>
-                  </AnimateIcon>
                 </div>
               </>
             )}

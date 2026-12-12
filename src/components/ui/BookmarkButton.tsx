@@ -2,6 +2,7 @@
 
 import React from 'react';
 import { AnimateIcon, Bookmark } from '@/components/animate-ui/icons';
+import { Tooltip, TooltipContent, TooltipTrigger } from './Tooltip';
 
 export interface BookmarkButtonProps {
   isBookmarked: boolean;
@@ -18,24 +19,32 @@ export function BookmarkButton({
   onClick,
   className = '',
 }: BookmarkButtonProps) {
+  const tooltipText = title ?? label;
+
   return (
-    <AnimateIcon animateOnHover asChild>
-      <button
-        type="button"
-        className={`doc-save-btn ${className}`.trim()}
-        aria-label={label}
-        title={title ?? label}
-        aria-pressed={isBookmarked}
-        onClick={onClick}
-      >
-        <span className="doc-save-btn-icon">
-          <Bookmark
-            size={18}
-            fill={isBookmarked ? 'currentColor' : 'none'}
-            aria-hidden="true"
-          />
-        </span>
-      </button>
-    </AnimateIcon>
+    <Tooltip>
+      <TooltipTrigger asChild>
+        <AnimateIcon animateOnHover asChild>
+          <button
+            type="button"
+            className={`doc-save-btn ${className}`.trim()}
+            aria-label={label}
+            aria-pressed={isBookmarked}
+            onClick={onClick}
+          >
+            <span className="doc-save-btn-icon">
+              <Bookmark
+                size={18}
+                fill={isBookmarked ? 'currentColor' : 'none'}
+                aria-hidden="true"
+              />
+            </span>
+          </button>
+        </AnimateIcon>
+      </TooltipTrigger>
+      <TooltipContent side="top" sideOffset={6}>
+        {tooltipText}
+      </TooltipContent>
+    </Tooltip>
   );
 }
