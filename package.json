@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "dev": "next dev",
+    "dev": "next dev --turbopack",
     "build": "next build",
     "start": "next start",
     "typecheck": "tsc --noEmit",
@@ -11,9 +11,12 @@
     "check:tokens": "node scripts/check-tokens.mjs"
   },
   "dependencies": {
+    "@animate-ui/react": "^2.4.6",
+    "@base-ui/react": "^1.9.0",
     "@supabase/supabase-js": "^2.49.0",
     "i18next": "^24.2.0",
     "lucide-react": "^0.475.0",
+    "motion": "^14.14.0",
     "next": "^15.2.0",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",

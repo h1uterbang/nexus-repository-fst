@@ -2,7 +2,7 @@
 
 import React from 'react';
 import { useTranslation } from 'react-i18next';
-import { Check, UserCog } from 'lucide-react';
+import { Check, UserCog } from '@/components/animate-ui/icons';
 import { authService, useAuth } from '@/features/auth';
 import { isMockUiEnabled } from '@/lib/constants';
 
@@ -78,7 +78,7 @@ export function MockRoleFab() {
               onClick={() => handleSelect(opt.mode)}
             >
               <span>{opt.label}</span>
-              {currentMode === opt.mode && <Check size={14} aria-hidden="true" />}
+              {currentMode === opt.mode && <Check size={16} aria-hidden="true" />}
             </button>
           ))}
         </div>
@@ -93,7 +93,7 @@ export function MockRoleFab() {
         title={t('auth.mockBadge')}
         onClick={() => setOpen((prev) => !prev)}
       >
-        <UserCog size={18} aria-hidden="true" />
+        <UserCog size={18} animateOnHover aria-hidden="true" />
         <span>{currentLabel}</span>
       </button>
     </div>

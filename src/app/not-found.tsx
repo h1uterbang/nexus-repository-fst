@@ -13,7 +13,7 @@ export default function NotFoundPage() {
         title={t('common.notFoundTitle')}
         description={t('common.notFoundDesc')}
         action={
-          <Link href="/" className="btn btn-primary">
+          <Link href="/" className="btn btn-primary" style={{ minHeight: '44px' }}>
             {t('common.backHome')}
           </Link>
         }

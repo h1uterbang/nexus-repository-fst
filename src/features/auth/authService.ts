@@ -101,6 +101,38 @@ export const authService = {
     if (error) throw mapAuthError(error);
   },
 
+  async signInWithGoogle(nextPath = '/') {
+    if (isMockUiEnabled) {
+      const now = new Date().toISOString();
+      const id = '00000000-0000-4000-8000-000000000002';
+      const email = 'student@gmail.com';
+      const profile: Profile = {
+        id,
+        full_name: 'Mahasiswa FST (Google)',
+        role: 'user',
+        created_at: now,
+        updated_at: now,
+      };
+      setMockSession({ user: { id, email }, profile });
+      return { user: { id, email }, session: { access_token: 'mock-google-token' } };
+    }
+
+    const safePath = nextPath.startsWith('/') ? nextPath : '/';
+    const redirectTo =
+      typeof window !== 'undefined'
+        ? new URL(safePath, window.location.origin).toString()
+        : undefined;
+
+    const { data, error } = await supabase.auth.signInWithOAuth({
+      provider: 'google',
+      options: {
+        redirectTo,
+      },
+    });
+    if (error) throw mapAuthError(error);
+    return data;
+  },
+
   async getProfile(userId: string): Promise<Profile | null> {
     if (isMockUiEnabled) {
       const mock = getMockSession();

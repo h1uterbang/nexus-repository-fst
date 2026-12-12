@@ -1,6 +1,6 @@
 import React from 'react';
-import { AlertCircle } from 'lucide-react';
-import { Button } from './Button';
+import { AlertCircle } from '@/components/animate-ui/icons';
+import { AnimatedButton } from './AnimatedButton';
 
 export interface ErrorStateProps {
   title: string;
@@ -18,9 +18,9 @@ export function ErrorState({ title, description, retryLabel, onRetry }: ErrorSta
       <h3>{title}</h3>
       {description && <p className="measure">{description}</p>}
       {onRetry && retryLabel && (
-        <Button variant="secondary" onClick={onRetry}>
+        <AnimatedButton variant="secondary" onClick={onRetry}>
           {retryLabel}
-        </Button>
+        </AnimatedButton>
       )}
     </div>
   );

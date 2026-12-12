@@ -4,15 +4,21 @@ import React from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useTranslation } from 'react-i18next';
+import { ShimmeringText } from '@animate-ui/react/primitives/texts/shimmering';
 import {
+  AnimateIcon,
   BarChart3,
   Bookmark,
   BookOpen,
-  Clock,
   FolderCog,
+  Globe,
   Home,
   LogOut,
-} from 'lucide-react';
+  Menu,
+  Upload,
+  UserCheck,
+  X,
+} from '@/components/animate-ui/icons';
 import { useAuth } from '@/features/auth';
 import { LanguageSwitcher } from './LanguageSwitcher';
 
@@ -21,245 +27,557 @@ export function Navbar() {
   const pathname = usePathname() ?? '';
   const router = useRouter();
   const { session, profile, isAdmin, signOut } = useAuth();
+  const isHome = pathname === '/';
+  const isAuthRoute = pathname === '/login' || pathname === '/register';
+
   const [menuOpen, setMenuOpen] = React.useState(false);
-  const [overDarkHero, setOverDarkHero] = React.useState(pathname === '/');
-  const [hidden, setHidden] = React.useState(false);
+  const [accountOpen, setAccountOpen] = React.useState(false);
+  const [pastHero, setPastHero] = React.useState(!isHome);
+  const [scrolled, setScrolled] = React.useState(false);
+  const [compact, setCompact] = React.useState(false);
+
   const lastScrollY = React.useRef(0);
-  const shellRef = React.useRef<HTMLElement>(null);
-  const menuBtnRef = React.useRef<HTMLButtonElement>(null);
+  const rafIdRef = React.useRef<number | null>(null);
+  const modalRef = React.useRef<HTMLDivElement>(null);
+  const accountWrapRef = React.useRef<HTMLDivElement>(null);
+  const lastTriggerRef = React.useRef<HTMLButtonElement | null>(null);
+
+  const heroCenterLinks = [
+    { href: '/', label: t('nav.home'), aliases: ['/'] },
+    {
+      href: '/publikasi',
+      label: t('nav.catalog'),
+      aliases: ['/publikasi', '/documents'],
+    },
+    { href: '/unggah', label: t('nav.upload'), aliases: ['/unggah'] },
+    {
+      href: '/koleksi',
+      label: t('nav.bookmarks'),
+      aliases: ['/koleksi', '/bookmarks'],
+    },
+    {
+      href: '/metrik',
+      label: t('nav.dashboard'),
+      aliases: ['/metrik', '/dashboard'],
+    },
+  ];
 
   const navItems = [
-    { href: '/', label: t('nav.home'), Icon: Home },
-    { href: '/documents', label: t('nav.catalog'), Icon: BookOpen },
-    { href: '/dashboard', label: t('nav.dashboard'), Icon: BarChart3 },
+    { href: '/', label: t('nav.home'), Icon: Home, aliases: ['/'] },
+    {
+      href: '/publikasi',
+      label: t('nav.catalog'),
+      Icon: BookOpen,
+      aliases: ['/publikasi', '/documents'],
+    },
     ...(session
       ? [
-          { href: '/bookmarks', label: t('nav.bookmarks'), Icon: Bookmark },
-          { href: '/history', label: t('nav.history'), Icon: Clock },
+          {
+            href: '/unggah',
+            label: t('nav.upload'),
+            Icon: Upload,
+            aliases: ['/unggah'],
+          },
+          {
+            href: '/koleksi',
+            label: t('nav.bookmarks'),
+            Icon: Bookmark,
+            aliases: ['/koleksi', '/bookmarks'],
+          },
         ]
       : []),
+    {
+      href: '/metrik',
+      label: t('nav.dashboard'),
+      Icon: BarChart3,
+      aliases: ['/metrik', '/dashboard'],
+    },
     ...(isAdmin
-      ? [{ href: '/admin/documents', label: t('nav.adminDocuments'), Icon: FolderCog }]
+      ? [
+          {
+            href: '/admin/documents',
+            label: t('nav.adminDocuments'),
+            Icon: FolderCog,
+            aliases: ['/admin/documents'],
+          },
+        ]
       : []),
   ];
 
   React.useEffect(() => {
     setMenuOpen(false);
+    setAccountOpen(false);
   }, [pathname]);
 
-  // Deteksi posisi hero & arah scroll (sembunyi saat scroll ke bawah, muncul saat scroll ke atas)
   React.useEffect(() => {
-    lastScrollY.current = window.scrollY;
+    if (!accountOpen) return;
+    const handleOutside = (e: PointerEvent) => {
+      if (accountWrapRef.current && !accountWrapRef.current.contains(e.target as Node)) {
+        setAccountOpen(false);
+      }
+    };
+    const handleEsc = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setAccountOpen(false);
+    };
+    document.addEventListener('pointerdown', handleOutside);
+    window.addEventListener('keydown', handleEsc);
+    return () => {
+      document.removeEventListener('pointerdown', handleOutside);
+      window.removeEventListener('keydown', handleEsc);
+    };
+  }, [accountOpen]);
 
-    const handleScroll = () => {
+  React.useEffect(() => {
+    const syncScroll = () => {
+      rafIdRef.current = null;
+      const currentY = Math.max(0, window.scrollY || 0);
+      const delta = currentY - lastScrollY.current;
+
+      setScrolled(currentY > 12);
+
       const hero = document.querySelector('.hero-band');
       if (!hero) {
-        setOverDarkHero(false);
+        setPastHero(true);
       } else {
-        const rect = hero.getBoundingClientRect();
-        setOverDarkHero(rect.top <= 48 && rect.bottom > 56);
+        const navHeight = window.innerWidth <= 768 ? 64 : 72;
+        setPastHero(hero.getBoundingClientRect().bottom <= navHeight);
       }
 
-      const currentY = window.scrollY;
-      if (menuOpen || currentY <= 60) {
-        setHidden(false);
-      } else if (currentY > lastScrollY.current + 6) {
-        setHidden(true);
-      } else if (currentY < lastScrollY.current - 6) {
-        setHidden(false);
+      if (currentY <= 48) {
+        setCompact(false);
+        lastScrollY.current = currentY;
+      } else if (delta > 4) {
+        setCompact(true);
+        lastScrollY.current = currentY;
+      } else if (delta < -4) {
+        setCompact(false);
+        lastScrollY.current = currentY;
       }
-      lastScrollY.current = currentY;
     };
 
-    handleScroll();
+    lastScrollY.current = Math.max(0, window.scrollY || 0);
+    syncScroll();
+
+    const handleScroll = () => {
+      if (rafIdRef.current !== null) return;
+      rafIdRef.current = window.requestAnimationFrame(syncScroll);
+    };
+
     window.addEventListener('scroll', handleScroll, { passive: true });
     window.addEventListener('resize', handleScroll, { passive: true });
     return () => {
       window.removeEventListener('scroll', handleScroll);
       window.removeEventListener('resize', handleScroll);
+      if (rafIdRef.current !== null) {
+        window.cancelAnimationFrame(rafIdRef.current);
+        rafIdRef.current = null;
+      }
     };
-  }, [pathname, menuOpen]);
+  }, [pathname]);
 
   React.useEffect(() => {
     if (!menuOpen) return;
 
-    const handleOutside = (e: MouseEvent | TouchEvent) => {
-      if (shellRef.current && !shellRef.current.contains(e.target as Node)) {
-        setMenuOpen(false);
-      }
-    };
-
     const handleKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         setMenuOpen(false);
-        menuBtnRef.current?.focus();
+        lastTriggerRef.current?.focus();
       }
     };
 
-    document.addEventListener('mousedown', handleOutside);
-    document.addEventListener('touchstart', handleOutside);
     window.addEventListener('keydown', handleKey);
     return () => {
-      document.removeEventListener('mousedown', handleOutside);
-      document.removeEventListener('touchstart', handleOutside);
       window.removeEventListener('keydown', handleKey);
     };
   }, [menuOpen]);
 
+  const openMenu = (e: React.MouseEvent<HTMLButtonElement>) => {
+    lastTriggerRef.current = e.currentTarget;
+    setMenuOpen((prev) => !prev);
+  };
+
+  const closeMenu = () => {
+    if (
+      typeof document !== 'undefined' &&
+      document.activeElement instanceof HTMLElement &&
+      modalRef.current?.contains(document.activeElement)
+    ) {
+      document.activeElement.blur();
+    }
+    setMenuOpen(false);
+  };
+
   const handleLogout = async () => {
     setMenuOpen(false);
+    setAccountOpen(false);
     await signOut();
     router.replace('/');
   };
 
   const fullName = profile?.full_name?.trim() || t('role.user');
-  const navTheme = !menuOpen && overDarkHero ? 'navy' : 'light';
+  const initials = React.useMemo(() => {
+    const name = profile?.full_name?.trim();
+    if (!name) return '';
+    const parts = name.split(/\s+/).filter(Boolean);
+    if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+    return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
+  }, [profile?.full_name]);
+
+  const surface = isAuthRoute ? 'dark' : isHome && !pastHero ? 'dark' : 'light';
 
   return (
     <>
+      <header
+        className="hero-top-nav"
+        data-surface={surface}
+        data-scrolled={scrolled ? 'true' : 'false'}
+        data-compact={compact && !isAuthRoute ? 'true' : 'false'}
+        data-auth={isAuthRoute ? 'true' : undefined}
+        aria-label={t('app.name')}
+      >
+        <div className="hero-top-nav-bar">
+          <div className="hero-top-nav-inner">
+          <Link
+            href="/"
+            className="hero-top-logo-mobile"
+            aria-label={t('app.name')}
+          >
+            <img
+              src="/images/logo-uin.png"
+              alt=""
+              className="hero-top-logo"
+            />
+          </Link>
+
+          <Link href="/" className="hero-top-brand" aria-label={t('app.name')}>
+            <img
+              src="/images/logo-uin.png"
+              alt=""
+              className="hero-top-logo"
+            />
+            <span className="hero-top-brand-title">
+              <ShimmeringText
+                text={t('app.name')}
+                duration={2.8}
+                wave={false}
+                color="var(--brand-shimmer-base)"
+                shimmeringColor="var(--brand-shimmer-highlight)"
+              />
+            </span>
+          </Link>
+
+          <nav className="hero-top-links" aria-label={t('app.name')}>
+            {heroCenterLinks.map((item) => {
+              const isActive = item.aliases.some((alias) =>
+                alias === '/'
+                  ? pathname === '/'
+                  : pathname === alias || pathname.startsWith(`${alias}/`)
+              );
+              return (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  className="hero-top-link"
+                  aria-current={isActive ? 'page' : undefined}
+                >
+                  {item.label}
+                </Link>
+              );
+            })}
+          </nav>
+
+          <div className="hero-top-right">
+            <LanguageSwitcher variant="hero" />
+
+            {session ? (
+              <div ref={accountWrapRef} className="hero-top-account-wrap">
+                <button
+                  type="button"
+                  className="hero-top-avatar"
+                  aria-expanded={accountOpen}
+                  aria-haspopup="menu"
+                  aria-label={t('nav.accountMenu')}
+                  title={fullName}
+                  onClick={() => setAccountOpen((prev) => !prev)}
+                >
+                  {initials ? (
+                    <span className="hero-top-account-initials">{initials}</span>
+                  ) : (
+                    <UserCheck size={18} aria-hidden="true" />
+                  )}
+                </button>
+
+                {accountOpen && (
+                  <div
+                    className="hero-account-popover"
+                    role="menu"
+                    aria-label={t('nav.accountMenu')}
+                  >
+                    <div className="hero-account-popover-name">{fullName}</div>
+                    <AnimateIcon animateOnHover asChild>
+                      <Link
+                        href="/koleksi"
+                        role="menuitem"
+                        className="hero-account-popover-item"
+                        onClick={() => setAccountOpen(false)}
+                      >
+                        <Bookmark size={16} aria-hidden="true" />
+                        <span>{t('nav.bookmarks')}</span>
+                      </Link>
+                    </AnimateIcon>
+                    <AnimateIcon animateOnHover asChild>
+                      <Link
+                        href="/unggah"
+                        role="menuitem"
+                        className="hero-account-popover-item"
+                        onClick={() => setAccountOpen(false)}
+                      >
+                        <Upload size={16} aria-hidden="true" />
+                        <span>{t('nav.upload')}</span>
+                      </Link>
+                    </AnimateIcon>
+                    <AnimateIcon animateOnHover asChild>
+                      <button
+                        type="button"
+                        role="menuitem"
+                        className="hero-account-popover-item hero-account-popover-logout"
+                        onClick={handleLogout}
+                      >
+                        <LogOut size={16} aria-hidden="true" />
+                        <span>{t('nav.logout')}</span>
+                      </button>
+                    </AnimateIcon>
+                  </div>
+                )}
+              </div>
+            ) : (
+              <Link href="/login" className="hero-top-login-pill">
+                <span className="hero-top-login-label">{t('nav.login')}</span>
+              </Link>
+            )}
+
+            <AnimateIcon animateOnHover asChild>
+              <button
+                type="button"
+                className="hero-top-toggle"
+                aria-expanded={menuOpen}
+                aria-controls="morph-nav-modal"
+                aria-label={t('nav.toggleMenu')}
+                onClick={openMenu}
+              >
+                <Menu size={20} aria-hidden="true" />
+              </button>
+            </AnimateIcon>
+          </div>
+          </div>
+        </div>
+      </header>
+
       <div
         className="morph-nav-backdrop"
         data-open={menuOpen ? 'true' : 'false'}
         aria-hidden="true"
-        onClick={() => setMenuOpen(false)}
+        onClick={closeMenu}
       />
 
-      <header
-        ref={shellRef}
+      <div
+        id="morph-nav-modal"
+        ref={modalRef}
+        role="dialog"
+        aria-modal="true"
+        aria-label={t('app.name')}
+        inert={!menuOpen}
         className="morph-nav-shell"
         data-open={menuOpen ? 'true' : 'false'}
-        data-theme={navTheme}
-        data-hidden={hidden && !menuOpen ? 'true' : 'false'}
       >
         <div className="morph-nav-bar">
           <Link
             href="/"
             className="morph-nav-mark"
             aria-label={t('app.name')}
-            onClick={() => setMenuOpen(false)}
+            tabIndex={menuOpen ? 0 : -1}
+            onClick={closeMenu}
           >
             <img
               src="/images/logo-uin.png"
               alt=""
-              width={22}
-              height={22}
+              width={24}
+              height={24}
             />
           </Link>
 
           <Link
             href="/"
             className="morph-nav-brand"
-            onClick={() => setMenuOpen(false)}
+            tabIndex={menuOpen ? 0 : -1}
+            onClick={closeMenu}
           >
-            {t('app.name')}
+            <ShimmeringText
+              text={t('app.name')}
+              duration={2.8}
+              wave={false}
+              color="var(--color-navy-950)"
+              shimmeringColor="var(--color-primary)"
+            />
           </Link>
 
-          <button
-            ref={menuBtnRef}
-            type="button"
-            className="morph-nav-toggle"
-            aria-expanded={menuOpen}
-            aria-controls="morph-nav-panel"
-            aria-label={t('nav.toggleMenu')}
-            onClick={() => setMenuOpen((prev) => !prev)}
-          >
-            <span className="morph-fries-icon" aria-hidden="true">
-              <span className="morph-fries-line morph-fries-top" />
-              <span className="morph-fries-line morph-fries-mid" />
-              <span className="morph-fries-line morph-fries-bot" />
-            </span>
-          </button>
+          <AnimateIcon animateOnHover asChild>
+            <button
+              type="button"
+              className="morph-nav-toggle"
+              aria-label={t('common.close')}
+              tabIndex={menuOpen ? 0 : -1}
+              onClick={closeMenu}
+            >
+              <X size={20} aria-hidden="true" />
+            </button>
+          </AnimateIcon>
         </div>
 
-        <div
-          id="morph-nav-panel"
-          className="morph-nav-collapse"
-          aria-hidden={!menuOpen}
-        >
-          <div className="morph-nav-collapse-inner">
-            <div className="morph-nav-body">
-              <div className="morph-nav-grid">
-                <nav className="morph-nav-links" aria-label="Main">
-                  {navItems.map((item) => {
-                    const active =
-                      item.href === '/'
-                        ? pathname === '/'
-                        : pathname === item.href || pathname.startsWith(`${item.href}/`);
-                    const Icon = item.Icon;
-                    return (
-                      <Link
-                        key={item.href}
-                        href={item.href}
-                        className="morph-nav-link"
-                        aria-current={active ? 'page' : undefined}
-                        tabIndex={menuOpen ? 0 : -1}
-                        onClick={() => setMenuOpen(false)}
-                      >
-                        <Icon size={17} strokeWidth={1.8} aria-hidden="true" />
-                        <span>{item.label}</span>
-                      </Link>
-                    );
-                  })}
-                </nav>
-
-                <div className="morph-nav-showcase">
-                  <img
-                    src="/images/logo-fst.png"
-                    alt="Fakultas Sains dan Teknologi UIN Syarif Hidayatullah Jakarta"
-                    className="morph-showcase-logo"
-                  />
-                  <div className="morph-showcase-caption">
-                    <strong>{t('app.faculty')}</strong>
-                    <span>{t('app.university')}</span>
-                  </div>
-                </div>
-              </div>
-
-              <div className="morph-nav-footer">
-                <div className="morph-nav-lang">
-                  <LanguageSwitcher />
-                </div>
-
-                {session ? (
-                  <div className="morph-nav-account">
-                    <span className="morph-nav-user" title={fullName}>
-                      {fullName}
-                    </span>
-                    <button
-                      type="button"
-                      className="btn btn-outline btn-sm"
-                      tabIndex={menuOpen ? 0 : -1}
-                      onClick={handleLogout}
-                    >
-                      <LogOut size={14} aria-hidden="true" />
-                      <span>{t('nav.logout')}</span>
-                    </button>
-                  </div>
-                ) : (
-                  <div className="morph-nav-auth">
+        <div className="morph-nav-body">
+          <div className="morph-nav-grid">
+            <nav className="morph-nav-links" aria-label="Main">
+              {navItems.map((item) => {
+                const active = item.aliases.some((alias) =>
+                  alias === '/'
+                    ? pathname === '/'
+                    : pathname === alias || pathname.startsWith(`${alias}/`)
+                );
+                const Icon = item.Icon;
+                return (
+                  <AnimateIcon key={item.href} animateOnHover asChild>
                     <Link
-                      href="/login"
-                      className="btn btn-outline btn-sm"
+                      href={item.href}
+                      className="morph-nav-link"
+                      aria-current={active ? 'page' : undefined}
                       tabIndex={menuOpen ? 0 : -1}
-                      onClick={() => setMenuOpen(false)}
+                      onClick={closeMenu}
                     >
-                      {t('nav.login')}
+                      <Icon size={18} aria-hidden="true" />
+                      <span>{item.label}</span>
                     </Link>
-                    <Link
-                      href="/register"
-                      className="btn btn-primary btn-sm"
-                      tabIndex={menuOpen ? 0 : -1}
-                      onClick={() => setMenuOpen(false)}
-                    >
-                      {t('nav.register')}
-                    </Link>
-                  </div>
-                )}
+                  </AnimateIcon>
+                );
+              })}
+            </nav>
+
+            <div className="morph-nav-showcase">
+              <img
+                src="/images/logo-fst.png"
+                alt="Fakultas Sains dan Teknologi UIN Syarif Hidayatullah Jakarta"
+                className="morph-showcase-logo"
+              />
+              <div className="morph-showcase-caption">
+                <strong>{t('app.faculty')}</strong>
+                <span>{t('app.university')}</span>
               </div>
             </div>
           </div>
+
+          <div className="morph-nav-footer morph-nav-footer-desktop">
+            <div className="morph-nav-lang">
+              <LanguageSwitcher />
+            </div>
+
+            {session ? (
+              <div className="morph-nav-account">
+                <span className="morph-nav-user" title={fullName}>
+                  {fullName}
+                </span>
+                <AnimateIcon animateOnHover asChild>
+                  <Link
+                    href="/unggah"
+                    className="btn btn-primary btn-sm"
+                    tabIndex={menuOpen ? 0 : -1}
+                    onClick={closeMenu}
+                  >
+                    <Upload size={16} aria-hidden="true" />
+                    <span>{t('nav.upload')}</span>
+                  </Link>
+                </AnimateIcon>
+                <AnimateIcon animateOnHover asChild>
+                  <button
+                    type="button"
+                    className="btn btn-outline btn-sm"
+                    tabIndex={menuOpen ? 0 : -1}
+                    onClick={handleLogout}
+                  >
+                    <LogOut size={16} aria-hidden="true" />
+                    <span>{t('nav.logout')}</span>
+                  </button>
+                </AnimateIcon>
+              </div>
+            ) : (
+              <div className="morph-nav-auth">
+                <Link
+                  href="/login"
+                  className="btn btn-outline btn-sm"
+                  tabIndex={menuOpen ? 0 : -1}
+                  onClick={closeMenu}
+                >
+                  {t('nav.login')}
+                </Link>
+                <Link
+                  href="/register"
+                  className="btn btn-primary btn-sm"
+                  tabIndex={menuOpen ? 0 : -1}
+                  onClick={closeMenu}
+                >
+                  {t('nav.register')}
+                </Link>
+              </div>
+            )}
+          </div>
+
+          <div className="morph-nav-footer-mobile">
+            <div className="morph-nav-lang-row">
+              <div className="morph-nav-lang-label">
+                <Globe size={16} aria-hidden="true" />
+                <span>{t('nav.languageLabel')}</span>
+              </div>
+              <LanguageSwitcher />
+            </div>
+
+            {session ? (
+              <div className="morph-nav-account-card">
+                <div className="morph-nav-account-info">
+                  <span className="morph-nav-avatar" aria-hidden="true">
+                    {initials || <UserCheck size={16} />}
+                  </span>
+                  <div className="morph-nav-account-text">
+                    <span className="morph-nav-account-name" title={fullName}>
+                      {fullName}
+                    </span>
+                    <span className="morph-nav-account-caption">
+                      {t('nav.memberCaption')}
+                    </span>
+                  </div>
+                </div>
+                <AnimateIcon animateOnHover asChild>
+                  <button
+                    type="button"
+                    className="morph-nav-logout-btn"
+                    tabIndex={menuOpen ? 0 : -1}
+                    onClick={handleLogout}
+                  >
+                    <LogOut size={16} aria-hidden="true" />
+                    <span>{t('nav.logout')}</span>
+                  </button>
+                </AnimateIcon>
+              </div>
+            ) : (
+              <Link
+                href="/login"
+                className="morph-nav-login-cta"
+                tabIndex={menuOpen ? 0 : -1}
+                onClick={closeMenu}
+              >
+                <span className="morph-nav-login-label">{t('nav.loginRegister')}</span>
+              </Link>
+            )}
+          </div>
         </div>
-      </header>
+      </div>
     </>
   );
 }

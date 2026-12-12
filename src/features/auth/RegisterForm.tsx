@@ -51,9 +51,9 @@ export function RegisterForm() {
     if (!parsed.success) {
       const nextErrors: { fullName?: string; email?: string; password?: string } = {};
       for (const issue of parsed.error.issues) {
-        if (issue.path[0] === 'fullName') nextErrors.fullName = t('auth.errors.nameRequired');
-        if (issue.path[0] === 'email') nextErrors.email = t('auth.errors.invalidEmail');
-        if (issue.path[0] === 'password') nextErrors.password = t('auth.errors.weakPassword');
+        if (issue.path[0] === 'fullName') nextErrors.fullName = 'auth.errors.nameRequired';
+        if (issue.path[0] === 'email') nextErrors.email = 'auth.errors.invalidEmail';
+        if (issue.path[0] === 'password') nextErrors.password = 'auth.errors.weakPassword';
       }
       setFieldErrors(nextErrors);
       return;
@@ -103,7 +103,7 @@ export function RegisterForm() {
             autoComplete="name"
             required
             value={fullName}
-            error={fieldErrors.fullName}
+            error={fieldErrors.fullName ? t(fieldErrors.fullName) : undefined}
             onChange={(e) => setFullName(e.target.value)}
           />
 
@@ -113,7 +113,7 @@ export function RegisterForm() {
             autoComplete="email"
             required
             value={email}
-            error={fieldErrors.email}
+            error={fieldErrors.email ? t(fieldErrors.email) : undefined}
             onChange={(e) => setEmail(e.target.value)}
           />
 
@@ -124,7 +124,7 @@ export function RegisterForm() {
             hint={t('auth.passwordHint')}
             required
             value={password}
-            error={fieldErrors.password}
+            error={fieldErrors.password ? t(fieldErrors.password) : undefined}
             onChange={(e) => setPassword(e.target.value)}
           />
 

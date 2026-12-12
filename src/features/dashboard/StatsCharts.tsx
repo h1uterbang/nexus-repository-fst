@@ -4,7 +4,9 @@ import React from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useTranslation } from 'react-i18next';
-import { Card } from '@/components/ui';
+import { motion, useReducedMotion } from 'motion/react';
+import { AnimateIcon, FileText, Folder, GraduationCap, TrendingUp } from '@/components/animate-ui/icons';
+import { Card, CountingNumber } from '@/components/ui';
 import { CATEGORIES, type SupportedLang } from '@/lib/constants';
 import { formatNumber } from '@/lib/format';
 import type { DocumentCategory, DocumentStat, StudyProgram } from '@/types';
@@ -15,13 +17,30 @@ export interface StatsChartsProps {
   emptySlot?: React.ReactNode;
 }
 
-const CATEGORY_COLORS: Record<DocumentCategory, string> = {
-  Jurnal: 'var(--color-primary)',
-  Skripsi: '#0284C7',
-  Penelitian: 'var(--color-success)',
-  Artikel: 'var(--color-rating)',
-  Laporan: 'var(--color-gray-500)',
-};
+const HOVER_ACCENT = '#D99B26';
+
+/**
+ * Curated 7-step dark-to-light single-hue blue ramp:
+ * Step 1 (Smallest) = #0B2545 -> Step 7 (Largest) = #93C5FD
+ */
+const BLUE_RAMP = [
+  { fill: '#0B2545', text: '#FFFFFF' },
+  { fill: '#12396A', text: '#FFFFFF' },
+  { fill: '#1B5294', text: '#FFFFFF' },
+  { fill: '#2563EB', text: '#FFFFFF' },
+  { fill: '#3B82F6', text: '#FFFFFF' },
+  { fill: '#60A5FA', text: '#0B2545' },
+  { fill: '#93C5FD', text: '#0B2545' },
+] as const;
+
+const CATEGORY_RAMP_INDICES = [0, 1, 2, 3, 5] as const;
+
+function getBlueStep(index: number, totalItems: number) {
+  if (totalItems <= 1) return BLUE_RAMP[0];
+  if (totalItems === BLUE_RAMP.length) return BLUE_RAMP[index] ?? BLUE_RAMP[BLUE_RAMP.length - 1];
+  const mapped = Math.round((index / (totalItems - 1)) * (BLUE_RAMP.length - 1));
+  return BLUE_RAMP[Math.min(BLUE_RAMP.length - 1, Math.max(0, mapped))];
+}
 
 function formatPercent(count: number, total: number): string {
   if (total <= 0) return '0.0%';
@@ -38,11 +57,14 @@ function splitProgramLabel(label: string): [string, string | null] {
 export function StatsCharts({ stats, programs, emptySlot }: StatsChartsProps) {
   const { t, i18n } = useTranslation();
   const router = useRouter();
+  const prefersReducedMotion = useReducedMotion();
+  const [, startTransition] = React.useTransition();
   const lang = (i18n.language?.slice(0, 2) || 'id') as SupportedLang;
 
   const [activeCategory, setActiveCategory] = React.useState<DocumentCategory | null>(null);
   const [hoveredProgramCode, setHoveredProgramCode] = React.useState<string | null>(null);
   const [hoveredProgram, setHoveredProgram] = React.useState<string | null>(null);
+  const [hoveredSegmentKey, setHoveredSegmentKey] = React.useState<string | null>(null);
   const [hoveredSegment, setHoveredSegment] = React.useState<string | null>(null);
   const [activeTab, setActiveTab] = React.useState<'all' | 'category' | 'program' | 'stacked'>('all');
 
@@ -54,59 +76,91 @@ export function StatsCharts({ stats, programs, emptySlot }: StatsChartsProps) {
     return qs ? `/documents?${qs}` : '/documents';
   };
 
-  const totalDocuments = stats.reduce((acc, row) => acc + row.total, 0);
+  const totalDocuments = React.useMemo(
+    () => stats.reduce((acc, row) => acc + row.total, 0),
+    [stats]
+  );
 
-  const byCategory = CATEGORIES.map((cat) => ({
-    code: cat,
-    label: t(`category.${cat}`),
-    total: stats.filter((s) => s.category === cat).reduce((acc, s) => acc + s.total, 0),
-    color: CATEGORY_COLORS[cat],
-  })).sort((a, b) => b.total - a.total);
+  const byCategory = React.useMemo(() => {
+    const sorted = CATEGORIES.map((cat) => ({
+      code: cat,
+      label: t(`category.${cat}`),
+      total: stats.filter((s) => s.category === cat).reduce((acc, s) => acc + s.total, 0),
+    })).sort((a, b) => a.total - b.total || a.code.localeCompare(b.code));
 
-  const byProgram = programs
-    .map((prog) => {
-      const programStats = stats.filter((s) => s.study_program === prog.code);
-      const total = programStats.reduce((acc, s) => acc + s.total, 0);
-      const segments = CATEGORIES.map((cat) => ({
-        category: cat,
-        label: t(`category.${cat}`),
-        color: CATEGORY_COLORS[cat],
-        total: programStats
-          .filter((s) => s.category === cat)
-          .reduce((acc, s) => acc + s.total, 0),
-      })).filter((seg) => seg.total > 0);
-
+    return sorted.map((item, idx) => {
+      const ramp = BLUE_RAMP[CATEGORY_RAMP_INDICES[idx] ?? idx] ?? BLUE_RAMP[0];
       return {
-        code: prog.code,
-        label: lang === 'en' ? prog.name_en : prog.name_id,
-        total,
-        segments,
+        ...item,
+        color: ramp.fill,
+        textColor: ramp.text,
       };
-    })
-    .sort((a, b) => b.total - a.total);
+    });
+  }, [stats, t]);
 
-  const maxProgramTotal = Math.max(2, ...byProgram.map((p) => p.total));
+  const byProgram = React.useMemo(() => {
+    const sorted = programs
+      .map((prog) => {
+        const programStats = stats.filter((s) => s.study_program === prog.code);
+        const total = programStats.reduce((acc, s) => acc + s.total, 0);
+        const segments = byCategory
+          .map((cat) => ({
+            category: cat.code,
+            label: cat.label,
+            color: cat.color,
+            textColor: cat.textColor,
+            total: programStats
+              .filter((s) => s.category === cat.code)
+              .reduce((acc, s) => acc + s.total, 0),
+          }))
+          .filter((seg) => seg.total > 0);
 
-  // Donut Chart geometry (196x196 dengan label % di tiap irisan)
-  const donutSize = 196;
+        return {
+          code: prog.code,
+          sortOrder: prog.sort_order ?? 99,
+          label: lang === 'en' ? prog.name_en : prog.name_id,
+          total,
+          segments,
+        };
+      })
+      .sort((a, b) => a.total - b.total || b.sortOrder - a.sortOrder);
+
+    return sorted.map((row, idx) => {
+      const ramp = getBlueStep(idx, sorted.length);
+      return {
+        ...row,
+        color: ramp.fill,
+        textColor: ramp.text,
+      };
+    });
+  }, [programs, stats, lang, byCategory]);
+
+  const maxProgramTotal = React.useMemo(
+    () => Math.max(1, ...byProgram.map((p) => p.total)),
+    [byProgram]
+  );
+
+  const donutSize = 204;
   const donutCenter = donutSize / 2;
-  const radius = 66;
-  const labelRadius = 66;
+  const radius = 68;
+  const labelRadius = 68;
   const circumference = 2 * Math.PI * radius;
   let cumulativeFraction = 0;
 
   const focusedCategory = activeCategory
     ? byCategory.find((c) => c.code === activeCategory) ?? null
     : null;
-  const topCategory = byCategory[0]?.total > 0 ? byCategory[0] : null;
+  const topCategory =
+    byCategory.length > 0 && byCategory[byCategory.length - 1].total > 0
+      ? byCategory[byCategory.length - 1]
+      : null;
 
-  // Vertical Bar Chart geometry (Dokumen per Prodi — responsif 100% di mobile & desktop)
-  const vWidth = Math.max(380, byProgram.length * 64);
-  const vHeight = 215;
-  const padLeft = 26;
-  const padRight = 14;
-  const padTop = 22;
-  const padBottom = 42;
+  const vWidth = Math.max(580, byProgram.length * 98);
+  const vHeight = 252;
+  const padLeft = 30;
+  const padRight = 18;
+  const padTop = 26;
+  const padBottom = 68;
   const plotW = vWidth - padLeft - padRight;
   const plotH = vHeight - padTop - padBottom;
   const yTicks = [0, Math.ceil(maxProgramTotal / 2), maxProgramTotal];
@@ -117,6 +171,75 @@ export function StatsCharts({ stats, programs, emptySlot }: StatsChartsProps) {
 
   return (
     <div className="dashboard-stack">
+      {/* Top KPI Summary Strip */}
+      <div className="kpi-strip-grid">
+        <AnimateIcon animateOnHover asChild>
+          <div className="kpi-card">
+            <div className="kpi-card-body">
+              <span className="kpi-card-label">{t('dashboard.totalDocuments')}</span>
+              <span className="kpi-card-value">
+                <CountingNumber value={totalDocuments} delay={0} formatter={(n) => formatNumber(n, lang)} />
+              </span>
+            </div>
+            <span className="kpi-card-icon" aria-hidden="true">
+              <FileText size={18} />
+            </span>
+          </div>
+        </AnimateIcon>
+
+        <AnimateIcon animateOnHover asChild>
+          <div className="kpi-card">
+            <div className="kpi-card-body">
+              <span className="kpi-card-label">{t('dashboard.totalPrograms')}</span>
+              <span className="kpi-card-value">
+                <CountingNumber value={programs.length} delay={0.08} />
+              </span>
+            </div>
+            <span className="kpi-card-icon" aria-hidden="true">
+              <GraduationCap size={18} />
+            </span>
+          </div>
+        </AnimateIcon>
+
+        <AnimateIcon animateOnHover asChild>
+          <div className="kpi-card">
+            <div className="kpi-card-body">
+              <span className="kpi-card-label">{t('dashboard.totalCategories')}</span>
+              <span className="kpi-card-value">
+                <CountingNumber value={CATEGORIES.length} delay={0.16} />
+              </span>
+            </div>
+            <span className="kpi-card-icon" aria-hidden="true">
+              <Folder size={18} />
+            </span>
+          </div>
+        </AnimateIcon>
+
+        <AnimateIcon animateOnHover asChild>
+          <div className="kpi-card">
+            <div className="kpi-card-body">
+              <span className="kpi-card-label">{t('dashboard.topCategory')}</span>
+              <span className="kpi-card-value kpi-card-value-text">
+                {topCategory ? topCategory.label : '—'}
+              </span>
+              {topCategory && (
+                <span className="kpi-card-sub">
+                  <CountingNumber
+                    value={topCategory.total}
+                    delay={0.24}
+                    formatter={(n) => formatNumber(n, lang)}
+                  />{' '}
+                  ({formatPercent(topCategory.total, totalDocuments)})
+                </span>
+              )}
+            </div>
+            <span className="kpi-card-icon" aria-hidden="true">
+              <TrendingUp size={18} />
+            </span>
+          </div>
+        </AnimateIcon>
+      </div>
+
       {/* Navigasi Cepat Diagram (Mobile) */}
       <div className="chart-tabs-bar" role="tablist" aria-label={t('pages.dashboardTitle')}>
         {(
@@ -145,7 +268,15 @@ export function StatsCharts({ stats, programs, emptySlot }: StatsChartsProps) {
         <div className="dashboard-grid">
           {(activeTab === 'all' || activeTab === 'category') && (
             <Card className="chart-card">
-              <h2>{t('dashboard.byCategoryTitle')}</h2>
+              <div className="chart-card-header">
+                <h2>{t('dashboard.byCategoryTitle')}</h2>
+                {focusedCategory && (
+                  <span className="chart-floating-tooltip" role="status">
+                    {focusedCategory.label}: {formatNumber(focusedCategory.total, lang)} (
+                    {formatPercent(focusedCategory.total, totalDocuments)})
+                  </span>
+                )}
+              </div>
               <div className="chart-body-center">
                 <div className="donut-layout">
                   <svg
@@ -162,11 +293,11 @@ export function StatsCharts({ stats, programs, emptySlot }: StatsChartsProps) {
                       r={radius}
                       fill="none"
                       stroke="var(--color-muted)"
-                      strokeWidth="30"
+                      strokeWidth="26"
                     />
-                    {byCategory.map((item) => {
+                    {byCategory.map((item, idx) => {
                       const fraction = totalDocuments > 0 ? item.total / totalDocuments : 0;
-                      const dash = Math.max(0, fraction * circumference - 2);
+                      const dash = Math.max(0, fraction * circumference - 3);
                       const offset = -(cumulativeFraction * circumference);
                       const midAngle = (cumulativeFraction + fraction / 2) * 2 * Math.PI - Math.PI / 2;
                       cumulativeFraction += fraction;
@@ -177,7 +308,8 @@ export function StatsCharts({ stats, programs, emptySlot }: StatsChartsProps) {
                       const pctShort = `${Math.round(fraction * 100)}%`;
                       const labelX = donutCenter + labelRadius * Math.cos(midAngle);
                       const labelY = donutCenter + labelRadius * Math.sin(midAngle);
-                      const isDimmed = activeCategory !== null && activeCategory !== item.code;
+                      const isFocused = activeCategory === item.code;
+                      const isDimmed = activeCategory !== null && !isFocused;
                       const tooltipText = `${item.label}: ${formatNumber(item.total, lang)} ${t('dashboard.documentsUnit')} (${pct})`;
 
                       const categoryHref = buildCatalogHref({ category: item.code });
@@ -191,42 +323,62 @@ export function StatsCharts({ stats, programs, emptySlot }: StatsChartsProps) {
                           style={{
                             cursor: 'pointer',
                             opacity: isDimmed ? 0.45 : 1,
-                            transition: 'opacity var(--duration-fast) var(--ease-out)',
+                            transform: isFocused ? 'scale(1.025)' : 'scale(1)',
+                            transformOrigin: `${donutCenter}px ${donutCenter}px`,
+                            filter: isFocused ? `drop-shadow(0 0 6px ${HOVER_ACCENT})` : undefined,
+                            transition:
+                              'opacity var(--duration-fast) var(--ease-out), transform var(--duration-fast) var(--ease-out)',
                           }}
                           onMouseEnter={() => setActiveCategory(item.code)}
                           onMouseLeave={() => setActiveCategory(null)}
-                          onClick={() => router.push(categoryHref)}
+                          onClick={() => startTransition(() => router.push(categoryHref))}
                           onKeyDown={(e) => {
                             if (e.key === 'Enter' || e.key === ' ') {
                               e.preventDefault();
-                              router.push(categoryHref);
+                              startTransition(() => router.push(categoryHref));
                             }
                           }}
                         >
                           <title>{tooltipText}</title>
-                          <circle
+                          <motion.circle
                             cx={donutCenter}
                             cy={donutCenter}
                             r={radius}
                             fill="none"
                             stroke={item.color}
-                            strokeWidth="30"
-                            strokeDasharray={`${dash} ${circumference}`}
+                            strokeWidth="26"
+                            initial={
+                              prefersReducedMotion
+                                ? { strokeDasharray: `${dash} ${circumference}` }
+                                : { strokeDasharray: `0 ${circumference}` }
+                            }
+                            animate={{ strokeDasharray: `${dash} ${circumference}` }}
+                            transition={{
+                              duration: prefersReducedMotion ? 0 : 0.85,
+                              delay: prefersReducedMotion ? 0 : idx * 0.08,
+                              ease: [0.22, 1, 0.36, 1],
+                            }}
                             strokeDashoffset={offset}
                             transform={`rotate(-90 ${donutCenter} ${donutCenter})`}
                           />
                           {fraction >= 0.08 && (
-                            <text
+                            <motion.text
                               x={labelX}
                               y={labelY + 4}
                               textAnchor="middle"
-                              fill="var(--color-white)"
+                              fill={item.textColor}
                               fontSize="11"
                               fontWeight="700"
-                              style={{ pointerEvents: 'none' }}
+                              initial={prefersReducedMotion ? { opacity: 1 } : { opacity: 0 }}
+                              animate={{ opacity: 1 }}
+                              transition={{
+                                duration: prefersReducedMotion ? 0 : 0.35,
+                                delay: prefersReducedMotion ? 0 : 0.35 + idx * 0.08,
+                              }}
+                              style={{ pointerEvents: 'none', fontVariantNumeric: 'tabular-nums' }}
                             >
                               {pctShort}
-                            </text>
+                            </motion.text>
                           )}
                         </g>
                       );
@@ -238,10 +390,17 @@ export function StatsCharts({ stats, programs, emptySlot }: StatsChartsProps) {
                       fill="var(--color-foreground)"
                       fontSize="24"
                       fontWeight="700"
+                      style={{ fontVariantNumeric: 'tabular-nums' }}
                     >
-                      {focusedCategory
-                        ? formatNumber(focusedCategory.total, lang)
-                        : formatNumber(totalDocuments, lang)}
+                      {focusedCategory ? (
+                        formatNumber(focusedCategory.total, lang)
+                      ) : (
+                        <CountingNumber
+                          svg
+                          value={totalDocuments}
+                          formatter={(n) => formatNumber(n, lang)}
+                        />
+                      )}
                     </text>
                     <text
                       x={donutCenter}
@@ -257,14 +416,20 @@ export function StatsCharts({ stats, programs, emptySlot }: StatsChartsProps) {
                   </svg>
 
                   <div className="donut-legend">
-                    {byCategory.map((item) => {
+                    {byCategory.map((item, idx) => {
                       const barW = totalDocuments > 0 ? Math.round((item.total / totalDocuments) * 100) : 0;
                       const categoryHref = buildCatalogHref({ category: item.code });
+                      const isFocused = activeCategory === item.code;
+                      const isDimmed = activeCategory !== null && !isFocused;
                       return (
                         <Link
                           key={item.code}
                           href={categoryHref}
                           className="donut-legend-row"
+                          style={{
+                            opacity: isDimmed ? 0.45 : 1,
+                            transition: 'opacity var(--duration-fast) var(--ease-out)',
+                          }}
                           onMouseEnter={() => setActiveCategory(item.code)}
                           onMouseLeave={() => setActiveCategory(null)}
                         >
@@ -278,14 +443,29 @@ export function StatsCharts({ stats, programs, emptySlot }: StatsChartsProps) {
                           </div>
 
                           <div className="donut-mini-track" aria-hidden="true">
-                            <div
+                            <motion.div
                               className="donut-mini-fill"
-                              style={{ width: `${barW}%`, backgroundColor: item.color }}
+                              initial={prefersReducedMotion ? { scaleX: 1 } : { scaleX: 0 }}
+                              animate={{ scaleX: 1 }}
+                              transition={{
+                                duration: prefersReducedMotion ? 0 : 0.7,
+                                delay: prefersReducedMotion ? 0 : idx * 0.06,
+                                ease: [0.22, 1, 0.36, 1],
+                              }}
+                              style={{
+                                width: `${barW}%`,
+                                backgroundColor: item.color,
+                                transformOrigin: 'left',
+                              }}
                             />
                           </div>
 
                           <span className="bar-chart-value">
-                            {formatNumber(item.total, lang)}
+                            <CountingNumber
+                              value={item.total}
+                              delay={idx * 0.06}
+                              formatter={(n) => formatNumber(n, lang)}
+                            />
                           </span>
                         </Link>
                       );
@@ -312,7 +492,14 @@ export function StatsCharts({ stats, programs, emptySlot }: StatsChartsProps) {
           {(activeTab === 'all' || activeTab === 'program') && (
             <Card className="chart-card">
               <div>
-                <h2>{t('dashboard.byProgramTitle')}</h2>
+                <div className="chart-card-header">
+                  <h2>{t('dashboard.byProgramTitle')}</h2>
+                  {hoveredProgram && (
+                    <span className="chart-floating-tooltip" role="status">
+                      {hoveredProgram}
+                    </span>
+                  )}
+                </div>
                 <div className="chart-scroll-x">
                   <svg
                     viewBox={`0 0 ${vWidth} ${vHeight}`}
@@ -330,7 +517,7 @@ export function StatsCharts({ stats, programs, emptySlot }: StatsChartsProps) {
                             x2={vWidth - padRight}
                             y2={y}
                             stroke="var(--color-border)"
-                            strokeDasharray={tick === 0 ? undefined : '4 4'}
+                            strokeDasharray={tick === 0 ? undefined : '3 3'}
                             strokeWidth="1"
                           />
                           <text
@@ -339,6 +526,7 @@ export function StatsCharts({ stats, programs, emptySlot }: StatsChartsProps) {
                             textAnchor="end"
                             fill="var(--color-muted-foreground)"
                             fontSize="11"
+                            style={{ fontVariantNumeric: 'tabular-nums' }}
                           >
                             {tick}
                           </text>
@@ -348,17 +536,19 @@ export function StatsCharts({ stats, programs, emptySlot }: StatsChartsProps) {
 
                     {byProgram.map((row, idx) => {
                       const slotW = plotW / Math.max(1, byProgram.length);
-                      const barW = Math.min(34, slotW * 0.48);
+                      const barW = Math.min(40, slotW * 0.48);
                       const x = padLeft + idx * slotW + (slotW - barW) / 2;
                       const barH =
-                        row.total > 0 ? Math.max(4, (row.total / maxProgramTotal) * plotH) : 0;
+                        row.total > 0 ? Math.max(6, (row.total / maxProgramTotal) * plotH) : 0;
                       const y = padTop + plotH - barH;
                       const pct = formatPercent(row.total, totalDocuments);
-                      const tooltipText = `${row.label}: ${formatNumber(row.total, lang)} ${t('dashboard.documentsUnit')} (${pct})`;
+                      const tooltipText = `${row.label}: ${formatNumber(row.total, lang)} (${pct})`;
                       const [line1, line2] = splitProgramLabel(row.label);
 
                       const programHref = buildCatalogHref({ program: row.code });
-                      const isDimmed = hoveredProgramCode !== null && hoveredProgramCode !== row.code;
+                      const isHovered = hoveredProgramCode === row.code;
+                      const isDimmed = hoveredProgramCode !== null && !isHovered;
+                      const badgeW = Math.max(28, row.code.length * 7 + 12);
 
                       return (
                         <g
@@ -368,7 +558,8 @@ export function StatsCharts({ stats, programs, emptySlot }: StatsChartsProps) {
                           aria-label={tooltipText}
                           style={{
                             cursor: 'pointer',
-                            opacity: isDimmed ? 0.6 : 1,
+                            opacity: isDimmed ? 0.45 : 1,
+                            filter: isHovered ? `drop-shadow(0 0 6px ${HOVER_ACCENT})` : undefined,
                             transition: 'opacity var(--duration-fast) var(--ease-out)',
                           }}
                           onMouseEnter={() => {
@@ -379,23 +570,33 @@ export function StatsCharts({ stats, programs, emptySlot }: StatsChartsProps) {
                             setHoveredProgramCode(null);
                             setHoveredProgram(null);
                           }}
-                          onClick={() => router.push(programHref)}
+                          onClick={() => startTransition(() => router.push(programHref))}
                           onKeyDown={(e) => {
                             if (e.key === 'Enter' || e.key === ' ') {
                               e.preventDefault();
-                              router.push(programHref);
+                              startTransition(() => router.push(programHref));
                             }
                           }}
                         >
                           <title>{tooltipText}</title>
                           {barH > 0 && (
-                            <rect
+                            <motion.rect
                               x={x}
                               y={y}
                               width={barW}
                               height={barH}
-                              rx="4"
-                              fill="var(--color-primary)"
+                              rx="8"
+                              fill={row.color}
+                              stroke={isHovered ? HOVER_ACCENT : '#FFFFFF'}
+                              strokeWidth={isHovered ? 2.5 : 2}
+                              initial={prefersReducedMotion ? { scaleY: 1 } : { scaleY: 0 }}
+                              animate={{ scaleY: 1 }}
+                              transition={{
+                                duration: prefersReducedMotion ? 0 : 0.65,
+                                delay: prefersReducedMotion ? 0 : idx * 0.06,
+                                ease: [0.22, 1, 0.36, 1],
+                              }}
+                              style={{ transformOrigin: `${x + barW / 2}px ${padTop + plotH}px` }}
                             />
                           )}
                           <text
@@ -405,33 +606,55 @@ export function StatsCharts({ stats, programs, emptySlot }: StatsChartsProps) {
                             fill="var(--color-foreground)"
                             fontSize="12"
                             fontWeight="600"
+                            style={{ fontVariantNumeric: 'tabular-nums' }}
                           >
-                            {formatNumber(row.total, lang)}
+                            <CountingNumber
+                              svg
+                              value={row.total}
+                              delay={idx * 0.06}
+                              formatter={(n) => formatNumber(n, lang)}
+                            />
                           </text>
                           <text
                             x={x + barW / 2}
-                            y={padTop + plotH + 15}
+                            y={padTop + plotH + 16}
                             textAnchor="middle"
                             fill="var(--color-muted-foreground)"
-                            fontSize="9.5"
+                            fontSize="10"
                           >
                             <tspan x={x + barW / 2} dy="0">
                               {line1}
                             </tspan>
                             {line2 && (
-                              <tspan x={x + barW / 2} dy="11">
+                              <tspan x={x + barW / 2} dy="12">
                                 {line2}
                               </tspan>
                             )}
+                          </text>
+                          <rect
+                            x={x + barW / 2 - badgeW / 2}
+                            y={padTop + plotH + (line2 ? 34 : 24)}
+                            width={badgeW}
+                            height={16}
+                            rx="8"
+                            fill={isHovered ? HOVER_ACCENT : row.color}
+                          />
+                          <text
+                            x={x + barW / 2}
+                            y={padTop + plotH + (line2 ? 45 : 35)}
+                            textAnchor="middle"
+                            fill={isHovered ? '#FFFFFF' : row.textColor}
+                            fontSize="9"
+                            fontWeight="700"
+                            style={{ letterSpacing: '0.03em' }}
+                          >
+                            {row.code}
                           </text>
                         </g>
                       );
                     })}
                   </svg>
                 </div>
-              </div>
-              <div className="chart-tooltip-bar" aria-live="polite">
-                {hoveredProgram ?? ''}
               </div>
             </Card>
           )}
@@ -441,27 +664,36 @@ export function StatsCharts({ stats, programs, emptySlot }: StatsChartsProps) {
       {/* Baris Kedua Diagram (Full Width): Stacked Horizontal Bar Chart "Kategori per Prodi" */}
       {(activeTab === 'all' || activeTab === 'stacked') && (
         <Card>
-          <h2>{t('dashboard.stackedTitle')}</h2>
+          <div className="chart-card-header">
+            <h2>{t('dashboard.stackedTitle')}</h2>
+            {hoveredSegment && (
+              <span className="chart-floating-tooltip" role="status">
+                {hoveredSegment}
+              </span>
+            )}
+          </div>
 
           <div className="chart-legend-inline" aria-label={t('dashboard.byCategoryTitle')}>
-            {CATEGORIES.map((cat) => (
+            {byCategory.map((cat) => (
               <Link
-                key={cat}
-                href={buildCatalogHref({ category: cat })}
+                key={cat.code}
+                href={buildCatalogHref({ category: cat.code })}
                 className="chart-legend-item"
+                onMouseEnter={() => setActiveCategory(cat.code)}
+                onMouseLeave={() => setActiveCategory(null)}
               >
                 <span
                   className="donut-swatch"
-                  style={{ backgroundColor: CATEGORY_COLORS[cat] }}
+                  style={{ backgroundColor: cat.color }}
                   aria-hidden="true"
                 />
-                <span>{t(`category.${cat}`)}</span>
+                <span>{cat.label}</span>
               </Link>
             ))}
           </div>
 
           <div className="stacked-bar-list">
-            {byProgram.map((row) => {
+            {byProgram.map((row, idx) => {
               const trackWidthPct =
                 row.total > 0 ? Math.max(4, Math.round((row.total / maxProgramTotal) * 100)) : 0;
               return (
@@ -471,22 +703,42 @@ export function StatsCharts({ stats, programs, emptySlot }: StatsChartsProps) {
                       {row.label}
                     </Link>
                     <span className="bar-chart-value">
-                      {formatNumber(row.total, lang)} {t('dashboard.documentsUnit')}
+                      <CountingNumber
+                        value={row.total}
+                        delay={idx * 0.08}
+                        formatter={(n) => formatNumber(n, lang)}
+                      />{' '}
+                      {t('dashboard.documentsUnit')}
                     </span>
                   </div>
 
-                  <div className="stacked-bar-track" style={{ height: '1.375rem' }}>
+                  <div className="stacked-bar-track" style={{ height: '1.5rem', borderRadius: 'var(--radius-full)' }}>
                     {row.total > 0 && (
-                      <div
+                      <motion.div
+                        initial={prefersReducedMotion ? { scaleX: 1 } : { scaleX: 0 }}
+                        animate={{ scaleX: 1 }}
+                        transition={{
+                          duration: prefersReducedMotion ? 0 : 0.7,
+                          delay: prefersReducedMotion ? 0 : idx * 0.08,
+                          ease: [0.22, 1, 0.36, 1],
+                        }}
                         style={{
                           display: 'flex',
+                          gap: '2px',
+                          backgroundColor: '#FFFFFF',
                           width: `${trackWidthPct}%`,
                           height: '100%',
+                          transformOrigin: 'left',
                         }}
                       >
                         {row.segments.map((seg) => {
+                          const segKey = `${row.code}:${seg.category}`;
                           const segPct = (seg.total / row.total) * 100;
-                          const tooltipText = `${row.label} — ${seg.label}: ${formatNumber(seg.total, lang)} ${t('dashboard.documentsUnit')} (${formatPercent(seg.total, row.total)})`;
+                          const tooltipText = `${row.label} — ${seg.label}: ${formatNumber(seg.total, lang)} (${formatPercent(seg.total, row.total)})`;
+                          const isHovered = hoveredSegmentKey === segKey || activeCategory === seg.category;
+                          const isDimmed =
+                            (hoveredSegmentKey !== null && hoveredSegmentKey !== segKey) ||
+                            (activeCategory !== null && activeCategory !== seg.category);
                           return (
                             <Link
                               key={seg.category}
@@ -494,26 +746,41 @@ export function StatsCharts({ stats, programs, emptySlot }: StatsChartsProps) {
                               className="stacked-bar-segment"
                               style={{
                                 width: `${segPct}%`,
-                                minWidth: '6px',
+                                minWidth: '8px',
                                 backgroundColor: seg.color,
+                                display: 'inline-flex',
+                                alignItems: 'center',
+                                justifyContent: 'center',
+                                color: seg.textColor,
+                                fontSize: '10px',
+                                fontWeight: 700,
+                                fontVariantNumeric: 'tabular-nums',
+                                boxShadow: isHovered ? `0 0 0 2px ${HOVER_ACCENT}` : undefined,
+                                opacity: isDimmed ? 0.45 : 1,
+                                transition:
+                                  'opacity var(--duration-fast) var(--ease-out), box-shadow var(--duration-fast) var(--ease-out)',
                               }}
                               title={tooltipText}
                               aria-label={tooltipText}
-                              onMouseEnter={() => setHoveredSegment(tooltipText)}
-                              onMouseLeave={() => setHoveredSegment(null)}
-                            />
+                              onMouseEnter={() => {
+                                setHoveredSegmentKey(segKey);
+                                setHoveredSegment(tooltipText);
+                              }}
+                              onMouseLeave={() => {
+                                setHoveredSegmentKey(null);
+                                setHoveredSegment(null);
+                              }}
+                            >
+                              {segPct >= 22 ? seg.total : null}
+                            </Link>
                           );
                         })}
-                      </div>
+                      </motion.div>
                     )}
                   </div>
                 </div>
               );
             })}
-          </div>
-
-          <div className="chart-tooltip-bar" aria-live="polite">
-            {hoveredSegment ?? ''}
           </div>
         </Card>
       )}

@@ -4,9 +4,10 @@ import React from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useTranslation } from 'react-i18next';
-import { Bookmark, ChevronDown, Clock, Globe, LogOut } from 'lucide-react';
+import { Bookmark, ChevronDown, Clock, Globe, LogOut } from '@/components/animate-ui/icons';
 import { useAuth } from '@/features/auth';
-import { LANG_STORAGE_KEY, type SupportedLang } from '@/lib/constants';
+import { type SupportedLang } from '@/lib/constants';
+import { applyAppLanguage } from '@/lib/i18n';
 
 function getInitials(name: string): string {
   const cleaned = name
@@ -56,15 +57,7 @@ export function ProfileMenu() {
   }, [open]);
 
   const handleLanguageChange = (lang: SupportedLang) => {
-    void i18n.changeLanguage(lang);
-    if (typeof window !== 'undefined') {
-      window.localStorage.setItem(LANG_STORAGE_KEY, lang);
-      document.documentElement.lang = lang;
-      document.title =
-        lang === 'en'
-          ? 'FST Repository — UIN Syarif Hidayatullah Jakarta'
-          : 'Repositori FST — UIN Syarif Hidayatullah Jakarta';
-    }
+    applyAppLanguage(i18n, lang);
   };
 
   const handleLogout = async () => {
@@ -87,7 +80,7 @@ export function ProfileMenu() {
           {initials}
         </span>
         <span>{shortName}</span>
-        <ChevronDown size={15} aria-hidden="true" />
+        <ChevronDown size={16} animateOnHover aria-hidden="true" />
       </button>
 
       {open && (
@@ -105,7 +98,7 @@ export function ProfileMenu() {
             className="profile-item"
             onClick={() => setOpen(false)}
           >
-            <Bookmark size={16} aria-hidden="true" />
+            <Bookmark size={16} animateOnHover aria-hidden="true" />
             <span>{t('nav.bookmarks')}</span>
           </Link>
 
@@ -115,7 +108,7 @@ export function ProfileMenu() {
             className="profile-item"
             onClick={() => setOpen(false)}
           >
-            <Clock size={16} aria-hidden="true" />
+            <Clock size={16} animateOnHover aria-hidden="true" />
             <span>{t('nav.history')}</span>
           </Link>
 
@@ -123,7 +116,7 @@ export function ProfileMenu() {
 
           <div className="profile-lang-section">
             <div className="profile-lang-label">
-              <Globe size={14} aria-hidden="true" />
+              <Globe size={16} aria-hidden="true" />
               <span>{t('nav.languageSetting')}</span>
             </div>
             <div className="profile-lang-row">
@@ -156,7 +149,7 @@ export function ProfileMenu() {
             className="profile-item profile-logout"
             onClick={handleLogout}
           >
-            <LogOut size={16} aria-hidden="true" />
+            <LogOut size={16} animateOnHover aria-hidden="true" />
             <span>{t('nav.logout')}</span>
           </button>
         </div>
