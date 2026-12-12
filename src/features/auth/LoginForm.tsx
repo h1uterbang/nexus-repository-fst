@@ -46,8 +46,8 @@ export function LoginForm() {
     if (!parsed.success) {
       const nextErrors: { email?: string; password?: string } = {};
       for (const issue of parsed.error.issues) {
-        if (issue.path[0] === 'email') nextErrors.email = t('auth.errors.invalidEmail');
-        if (issue.path[0] === 'password') nextErrors.password = t('auth.errors.weakPassword');
+        if (issue.path[0] === 'email') nextErrors.email = 'auth.errors.invalidEmail';
+        if (issue.path[0] === 'password') nextErrors.password = 'auth.errors.weakPassword';
       }
       setFieldErrors(nextErrors);
       setErrorCode('auth.errors.invalidCredentials');
@@ -91,7 +91,7 @@ export function LoginForm() {
           autoComplete="email"
           required
           value={email}
-          error={fieldErrors.email}
+          error={fieldErrors.email ? t(fieldErrors.email) : undefined}
           onChange={(e) => setEmail(e.target.value)}
         />
 
@@ -101,7 +101,7 @@ export function LoginForm() {
           autoComplete="current-password"
           required
           value={password}
-          error={fieldErrors.password}
+          error={fieldErrors.password ? t(fieldErrors.password) : undefined}
           onChange={(e) => setPassword(e.target.value)}
         />
 

@@ -1,3 +1,4 @@
+import { revalidateRepositoryCache } from '@/app/actions/revalidate';
 import { isMockUiEnabled } from '@/lib/constants';
 import { mockStore } from '@/lib/mock/store';
 import { supabase } from '@/lib/supabase/client';
@@ -43,6 +44,31 @@ export const documentService = {
     }
   },
 
+  async listMySubmissions(userId: string): Promise<DocumentRow[]> {
+    if (process.env.NEXT_PUBLIC_MOCK_UI === 'true') {
+      return mockStore
+        .getDocuments()
+        .filter((d) => d.uploaded_by === userId)
+        .sort((a, b) => b.created_at.localeCompare(a.created_at));
+    }
+
+    try {
+      const { data, error } = await supabase
+        .from('documents')
+        .select(
+          'id, title, abstract, authors, year, keywords, category, study_program, pdf_path, status, uploaded_by, search_vector, created_at, updated_at'
+        )
+        .eq('uploaded_by', userId)
+        .order('created_at', { ascending: false });
+
+      if (error) throw new AppError('common.retry', error.message);
+      return data ?? [];
+    } catch (err) {
+      if (err instanceof AppError) throw err;
+      throw new AppError('auth.errors.network');
+    }
+  },
+
   async listAdminDocuments(): Promise<DocumentRow[]> {
     if (process.env.NEXT_PUBLIC_MOCK_UI === 'true') {
       return [...mockStore.getDocuments()].sort((a, b) =>
@@ -75,12 +101,14 @@ export const documentService = {
     const pdfPath = file ? await storageService.uploadPdf(id, file) : `${id}.pdf`;
 
     if (isMockUiEnabled) {
-      return mockStore.createDocument({
+      const created = mockStore.createDocument({
         id,
         ...input,
         pdf_path: pdfPath,
         uploaded_by: uploadedBy,
       });
+      await revalidateRepositoryCache().catch(() => {});
+      return created;
     }
 
     const { data, error } = await supabase
@@ -98,6 +126,7 @@ export const documentService = {
       await storageService.removePdf(pdfPath);
       throw new AppError('common.retry', error.message);
     }
+    await revalidateRepositoryCache().catch(() => {});
     return data;
   },
 
@@ -105,6 +134,7 @@ export const documentService = {
     if (isMockUiEnabled) {
       const updated = mockStore.updateDocument(id, input);
       if (!updated) throw new AppError('documents.notFound');
+      await revalidateRepositoryCache().catch(() => {});
       return updated;
     }
 
@@ -116,6 +146,7 @@ export const documentService = {
       .single();
 
     if (error) throw new AppError('common.retry', error.message);
+    await revalidateRepositoryCache().catch(() => {});
     return data;
   },
 
@@ -126,11 +157,13 @@ export const documentService = {
   async deleteDocument(id: string, pdfPath: string): Promise<void> {
     if (isMockUiEnabled) {
       mockStore.deleteDocument(id);
+      await revalidateRepositoryCache().catch(() => {});
       return;
     }
 
     const { error } = await supabase.from('documents').delete().eq('id', id);
     if (error) throw new AppError('common.retry', error.message);
     await storageService.removePdf(pdfPath);
+    await revalidateRepositoryCache().catch(() => {});
   },
 };

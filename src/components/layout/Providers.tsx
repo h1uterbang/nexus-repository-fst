@@ -1,26 +1,43 @@
 'use client';
 
 import React from 'react';
-import i18n, { detectInitialLanguage } from '@/lib/i18n';
+import { I18nextProvider } from 'react-i18next';
+import { DEFAULT_LANG, type SupportedLang } from '@/lib/constants';
+import { applyAppLanguage, createI18nInstance, detectInitialLanguage } from '@/lib/i18n';
 import { AuthProvider } from '@/features/auth';
+import { ToastProvider } from '@/components/ui';
 import { AppShell } from './AppShell';
 
-export function Providers({ children }: { children: React.ReactNode }) {
+interface ProvidersProps {
+  children: React.ReactNode;
+  initialLang?: SupportedLang;
+}
+
+export function Providers({ children, initialLang = DEFAULT_LANG }: ProvidersProps) {
+  const [i18nInstance] = React.useState(() => createI18nInstance(initialLang));
+
   React.useEffect(() => {
-    const initialLang = detectInitialLanguage();
-    if (i18n.language !== initialLang) {
-      void i18n.changeLanguage(initialLang);
+    const detected = detectInitialLanguage();
+    if (detected === initialLang) {
+      applyAppLanguage(i18nInstance, initialLang);
+      return;
     }
-    document.documentElement.lang = initialLang;
-    document.title =
-      initialLang === 'en'
-        ? 'FST Repository — UIN Syarif Hidayatullah Jakarta'
-        : 'Repositori FST — UIN Syarif Hidayatullah Jakarta';
-  }, []);
+
+    // Defer client-only localStorage/browser locale override until after initial hydration
+    // (including Suspense boundaries) completes so SSR and first client pass match.
+    const frameId = window.requestAnimationFrame(() => {
+      applyAppLanguage(i18nInstance, detected);
+    });
+    return () => window.cancelAnimationFrame(frameId);
+  }, [i18nInstance, initialLang]);
 
   return (
-    <AuthProvider>
-      <AppShell>{children}</AppShell>
-    </AuthProvider>
+    <I18nextProvider i18n={i18nInstance}>
+      <AuthProvider>
+        <ToastProvider>
+          <AppShell>{children}</AppShell>
+        </ToastProvider>
+      </AuthProvider>
+    </I18nextProvider>
   );
 }

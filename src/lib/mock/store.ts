@@ -41,6 +41,7 @@ export const MOCK_STUDY_PROGRAMS: StudyProgram[] = [
   { code: 'BIO', name_id: 'Biologi', name_en: 'Biology', sort_order: 4 },
   { code: 'FIS', name_id: 'Fisika', name_en: 'Physics', sort_order: 5 },
   { code: 'KIM', name_id: 'Kimia', name_en: 'Chemistry', sort_order: 6 },
+  { code: 'TP', name_id: 'Teknik Pertambangan', name_en: 'Mining Engineering', sort_order: 7 },
 ];
 
 const INITIAL_DOCUMENTS: DocumentRow[] = [
@@ -267,6 +268,38 @@ const INITIAL_DOCUMENTS: DocumentRow[] = [
     search_vector: null,
     created_at: '2021-11-28T08:00:00Z',
     updated_at: '2021-11-28T08:00:00Z',
+  },
+  {
+    id: '11111111-1111-4111-8111-111111111115',
+    title: 'Analisis Kestabilan Lereng Tambang Terbuka Batubara Menggunakan Metode Kesetimbangan Batas',
+    abstract: 'Evaluasi faktor keamanan lereng highwall dan lowwall pada tambang terbuka menggunakan metode Bishop dan Janbu dengan variasi muka air tanah.',
+    authors: ['Bagas Ramadhan', 'Dr. Hendra Wijaya'],
+    year: 2025,
+    keywords: ['geoteknik tambang', 'kestabilan lereng', 'kesetimbangan batas'],
+    category: 'Skripsi',
+    study_program: 'TP',
+    pdf_path: '11111111-1111-4111-8111-111111111115.pdf',
+    status: 'published',
+    uploaded_by: '00000000-0000-4000-8000-000000000001',
+    search_vector: null,
+    created_at: '2025-02-22T09:15:00Z',
+    updated_at: '2025-02-22T09:15:00Z',
+  },
+  {
+    id: '11111111-1111-4111-8111-111111111116',
+    title: 'Karakterisasi Air Asam Tambang dan Efektivitas Lahan Basah Buatan dalam Netralisasi pH',
+    abstract: 'Penelitian ini mengkaji laju penurunan konsentrasi logam berat Fe dan Mn serta peningkatan pH air asam tambang menggunakan media batu kapur dan tanaman Typha angustifolia.',
+    authors: ['Naufal Hakim'],
+    year: 2024,
+    keywords: ['air asam tambang', 'reklamasi', 'lahan basah buatan'],
+    category: 'Penelitian',
+    study_program: 'TP',
+    pdf_path: '11111111-1111-4111-8111-111111111116.pdf',
+    status: 'published',
+    uploaded_by: '00000000-0000-4000-8000-000000000001',
+    search_vector: null,
+    created_at: '2024-09-10T10:45:00Z',
+    updated_at: '2024-09-10T10:45:00Z',
   },
 ];
 

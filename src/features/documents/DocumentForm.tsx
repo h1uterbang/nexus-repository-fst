@@ -66,19 +66,26 @@ export function DocumentForm({ initialDoc }: DocumentFormProps) {
     });
 
     if (!parsed.success) {
-      setErrorMsg(parsed.error.issues[0]?.message ?? t('auth.errors.unknown'));
+      const firstPath = parsed.error.issues[0]?.path[0];
+      if (firstPath === 'title') {
+        setErrorMsg('upload.errors.titleRequired');
+      } else if (firstPath === 'authors') {
+        setErrorMsg('upload.errors.authorRequired');
+      } else {
+        setErrorMsg('auth.errors.unknown');
+      }
       return;
     }
 
     if (!initialDoc && !isMockUiEnabled && !file) {
-      setErrorMsg(t('documents.form.pdfHint'));
+      setErrorMsg('documents.form.pdfHint');
       return;
     }
 
     if (file) {
       const check = await validatePdf(file);
       if (check !== 'ok') {
-        setErrorMsg(t('documents.form.pdfHint'));
+        setErrorMsg('documents.form.pdfHint');
         return;
       }
     }
@@ -111,7 +118,7 @@ export function DocumentForm({ initialDoc }: DocumentFormProps) {
 
       router.replace('/admin/documents');
     } catch {
-      setErrorMsg(t('auth.errors.unknown'));
+      setErrorMsg('auth.errors.unknown');
     } finally {
       setSubmitting(false);
     }
@@ -205,7 +212,7 @@ export function DocumentForm({ initialDoc }: DocumentFormProps) {
 
         {errorMsg && (
           <p className="field-error" role="alert">
-            {errorMsg}
+            {t(errorMsg)}
           </p>
         )}
 

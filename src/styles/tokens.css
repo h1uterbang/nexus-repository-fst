@@ -30,8 +30,13 @@
   --color-blue-500:   #2B74B8;
   --color-blue-600:   #1B5E9E;
   --color-blue-700:   #14487A;
+  --color-sky-300:    #7DD3FC;
+  --color-sky-600:    #0284C7;
   --color-navy-800:   #102D52;
   --color-navy-900:   #0C2340;
+  --color-navy-950:   #0B2545;
+  --color-navy-980:   #06162B;
+  --color-royal-600:  #2563EB;
 
   /* Merah (destruktif & error) */
   --color-red-300:    #FCA5A5;
@@ -49,6 +54,7 @@
   --color-gold-500:   #D4AF37;
   --color-gold-600:   #B59410;
   --color-gold-700:   #B89423;
+  --color-gold-accent: #EAB308;
 
   --color-scrim: rgb(15 23 42 / 0.5);
 
@@ -65,8 +71,10 @@
   --space-16: 4rem;
   --space-20: 5rem;
 
-  /* Tipografi */
-  --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  /* Tipografi — Display (Bricolage Grotesque), Body (Inter), Editorial Accent (Instrument Serif) */
+  --font-sans: "Inter", system-ui, -apple-system, sans-serif;
+  --font-display: "Bricolage Grotesque", system-ui, -apple-system, sans-serif;
+  --font-serif-editorial: "Instrument Serif", Georgia, serif;
   --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 
   --font-size-xs:   0.75rem;
@@ -178,7 +186,7 @@
   --spacing-section:    var(--space-12);
   --spacing-section-lg: var(--space-16);
 
-  --page-padding-x: var(--space-4);
+  --page-padding-x: var(--space-5);
 
   /* ---------- Layer 3: Component Tokens ---------- */
   --button-bg:                   var(--color-primary);
@@ -217,6 +225,13 @@
   --skeleton-radius: var(--radius-md);
 
   --scrim: var(--color-scrim-bg);
+
+  /* Academic Marquee Strip */
+  --marquee-bg:           transparent;
+  --marquee-fg-primary:   var(--color-navy-900);
+  --marquee-fg-secondary: var(--color-muted-foreground);
+  --marquee-accent:       var(--color-primary);
+  --marquee-dot:          var(--color-gray-400);
 }
 
 @media (min-width: 768px) {
@@ -271,4 +286,10 @@
   --color-info:                   var(--color-blue-400);
 
   --color-scrim-bg: rgb(2 6 23 / 0.65);
+
+  --marquee-bg:           transparent;
+  --marquee-fg-primary:   var(--color-foreground);
+  --marquee-fg-secondary: var(--color-muted-foreground);
+  --marquee-accent:       var(--color-primary);
+  --marquee-dot:          var(--color-gray-600);
 }

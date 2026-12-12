@@ -1,5 +1,5 @@
 import React from 'react';
-import { Inbox } from 'lucide-react';
+import { Inbox } from '@/components/animate-ui/icons';
 
 export interface EmptyStateProps {
   title: string;

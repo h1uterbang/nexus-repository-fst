@@ -2,31 +2,38 @@
 
 import React from 'react';
 import { usePathname } from 'next/navigation';
-import { SkipLink } from './SkipLink';
 import { Navbar } from './Navbar';
 import { Footer } from './Footer';
-import { MockRoleFab } from './MockRoleFab';
+import { RouteProgressBar } from './RouteProgressBar';
 
 export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname() ?? '';
   const isHome = pathname === '/';
-  const isCatalog = pathname === '/documents';
+  const isUpload = pathname === '/unggah';
+  const isCatalog = pathname === '/documents' || pathname === '/publikasi';
+  const isCollection = pathname === '/koleksi' || pathname === '/bookmarks';
+  const isAuthRoute = pathname === '/login' || pathname === '/register';
 
-  const mainClass = isHome
-    ? 'app-main'
-    : isCatalog
-      ? 'app-main app-main-catalog'
-      : 'app-main app-main-padded';
+  const mainClass = isAuthRoute
+    ? 'app-main app-main-auth'
+    : isHome
+      ? 'app-main app-main-home'
+      : isUpload
+        ? 'app-main'
+        : isCatalog
+          ? 'app-main app-main-catalog'
+          : isCollection
+            ? 'app-main app-main-padded app-main-collection'
+            : 'app-main app-main-padded';
 
   return (
     <>
-      <SkipLink />
+      <RouteProgressBar />
       <Navbar />
       <main id="main-content" className={mainClass} tabIndex={-1}>
         {children}
       </main>
-      <Footer />
-      <MockRoleFab />
+      {!isAuthRoute && <Footer />}
     </>
   );
 }

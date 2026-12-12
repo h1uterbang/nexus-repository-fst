@@ -4,16 +4,28 @@ import React from 'react';
 import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
 import { useTranslation } from 'react-i18next';
-import { ArrowLeft, Bookmark, Check, Download, ExternalLink, FileText, Lock, Quote, Star, Trash2 } from 'lucide-react';
 import {
+  AnimateIcon,
+  ArrowLeft,
+  Download,
+  ExternalLink,
+  FileText,
+  Lock,
+  Star,
+  Trash2,
+} from '@/components/animate-ui/icons';
+import {
+  AnimatedButton,
+  AnimatedCopyButton,
   Badge,
-  Button,
+  BookmarkButton,
   Card,
   ConfirmDialog,
   EmptyState,
   ErrorState,
   IconButton,
   Skeleton,
+  useToast,
 } from '@/components/ui';
 import { useAuth } from '@/features/auth';
 import { bookmarkService } from '@/features/bookmarks/bookmarkService';
@@ -37,6 +49,7 @@ export default function DocumentDetailPage() {
   const router = useRouter();
   const docId = params?.id ?? '';
   const { session, user, profile, isAdmin, loading: authLoading } = useAuth();
+  const { showToast } = useToast();
   const lang = (i18n.language?.slice(0, 2) || 'id') as SupportedLang;
 
   const [doc, setDoc] = React.useState<DocumentRow | null>(null);
@@ -52,7 +65,7 @@ export default function DocumentDetailPage() {
   const [commentInput, setCommentInput] = React.useState('');
   const [savingReview, setSavingReview] = React.useState(false);
   const [deleteReviewId, setDeleteReviewId] = React.useState<string | null>(null);
-  const [citationCopied, setCitationCopied] = React.useState(false);
+  const [downloadingPdf, setDownloadingPdf] = React.useState(false);
 
   const loginRedirectUrl = `/login?next=${encodeURIComponent(`/documents/${docId}`)}`;
 
@@ -104,10 +117,12 @@ export default function DocumentDetailPage() {
     if (!doc) return;
     const prev = bookmarked;
     setBookmarked(!prev);
+    showToast(prev ? 'bookmarks.removedToast' : 'bookmarks.savedToast', 'success');
     try {
       await bookmarkService.toggle(user.id, doc.id, prev);
     } catch {
       setBookmarked(prev);
+      showToast('auth.errors.unknown', 'error');
     }
   };
 
@@ -116,13 +131,21 @@ export default function DocumentDetailPage() {
       router.push(loginRedirectUrl);
       return;
     }
-    if (!doc) return;
-    const safeName = `${doc.title.toLowerCase().replace(/[^a-z0-9]+/g, '-')}.pdf`;
-    const url = await storageService.getDownloadUrl(doc.pdf_path, safeName);
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = safeName;
-    link.click();
+    if (!doc || downloadingPdf) return;
+    setDownloadingPdf(true);
+    showToast('documents.downloadingPdf', 'info');
+    try {
+      const safeName = `${doc.title.toLowerCase().replace(/[^a-z0-9]+/g, '-')}.pdf`;
+      const url = await storageService.getDownloadUrl(doc.pdf_path, safeName);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = safeName;
+      link.click();
+    } catch {
+      showToast('auth.errors.unknown', 'error');
+    } finally {
+      setDownloadingPdf(false);
+    }
   };
 
   const handleReviewSubmit = async (e: React.FormEvent) => {
@@ -153,17 +176,12 @@ export default function DocumentDetailPage() {
     }
   };
 
-  const handleCopyCitation = async () => {
-    if (!doc) return;
+  const citationText = React.useMemo(() => {
+    if (!doc) return '';
     const authorsText = doc.authors.join(', ');
     const yearText = doc.year ? `(${doc.year}). ` : '';
-    const citation = `${authorsText}. ${yearText}${doc.title}. ${t('app.name')}, UIN Syarif Hidayatullah Jakarta.`;
-    if (typeof navigator !== 'undefined' && navigator.clipboard) {
-      await navigator.clipboard.writeText(citation);
-      setCitationCopied(true);
-      window.setTimeout(() => setCitationCopied(false), 2500);
-    }
-  };
+    return `${authorsText}. ${yearText}${doc.title}. ${t('app.name')}, UIN Syarif Hidayatullah Jakarta.`;
+  }, [doc, t]);
 
   const handleConfirmDeleteReview = async () => {
     if (!deleteReviewId || !doc) return;
@@ -187,10 +205,12 @@ export default function DocumentDetailPage() {
   return (
     <div className="container">
       <div style={{ marginBottom: 'var(--space-4)' }}>
-        <Link href="/documents" className="btn btn-secondary btn-sm">
-          <ArrowLeft size={16} aria-hidden="true" />
-          <span>{t('documents.backToCatalog')}</span>
-        </Link>
+        <AnimateIcon animateOnHover asChild>
+          <Link href="/documents" className="btn btn-secondary btn-sm">
+            <ArrowLeft size={16} aria-hidden="true" />
+            <span>{t('documents.backToCatalog')}</span>
+          </Link>
+        </AnimateIcon>
       </div>
 
       {loading ? (
@@ -241,63 +261,60 @@ export default function DocumentDetailPage() {
                   <Badge>{programName}</Badge>
                   {doc.year && <Badge>{doc.year}</Badge>}
                 </div>
-                <h1>{doc.title}</h1>
+                <h1 className="doc-detail-title">{doc.title}</h1>
               </div>
 
-              <div style={{ display: 'flex', gap: 'var(--space-2)', flexWrap: 'wrap' }}>
-                <a href="#pdf-preview" className="btn btn-primary">
-                  <FileText size={16} aria-hidden="true" />
-                  <span>{t('documents.readPreviewPdf')}</span>
-                </a>
+              <div className="doc-detail-actions">
+                <AnimateIcon animateOnHover asChild>
+                  <a href="#pdf-preview" className="btn btn-primary">
+                    <FileText size={18} aria-hidden="true" />
+                    <span>{t('documents.readPreviewPdf')}</span>
+                  </a>
+                </AnimateIcon>
 
-                <Button variant="secondary" onClick={handleDownload}>
-                  <Download size={16} aria-hidden="true" />
-                  <span>{t('documents.downloadPdf')}</span>
-                </Button>
-
-                <Button variant="outline" onClick={handleCopyCitation}>
-                  {citationCopied ? (
-                    <Check size={16} aria-hidden="true" />
-                  ) : (
-                    <Quote size={16} aria-hidden="true" />
-                  )}
+                <AnimatedButton variant="secondary" loading={downloadingPdf} onClick={handleDownload}>
+                  <Download size={18} aria-hidden="true" />
                   <span>
-                    {citationCopied ? t('documents.citationCopied') : t('documents.copyCitation')}
+                    {downloadingPdf ? t('documents.downloadingPdf') : t('documents.downloadPdf')}
                   </span>
-                </Button>
+                </AnimatedButton>
+
+                <AnimatedCopyButton
+                  text={citationText}
+                  label={t('documents.copyCitation')}
+                  copiedLabel={t('documents.citationCopied')}
+                  onCopied={() => showToast('documents.citationCopiedToast', 'success')}
+                />
 
                 {previewUrl && (
-                  <a
-                    href={previewUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="btn btn-outline"
-                  >
-                    <ExternalLink size={16} aria-hidden="true" />
-                    <span>{t('documents.openNewTab')}</span>
-                  </a>
+                  <AnimateIcon animateOnHover asChild>
+                    <a
+                      href={previewUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="btn btn-outline"
+                    >
+                      <ExternalLink size={16} aria-hidden="true" />
+                      <span>{t('documents.openNewTab')}</span>
+                    </a>
+                  </AnimateIcon>
                 )}
 
-                <IconButton
+                <BookmarkButton
+                  isBookmarked={bookmarked}
                   label={bookmarked ? t('bookmarks.remove') : t('bookmarks.add')}
-                  pressed={bookmarked}
+                  title={bookmarked ? t('bookmarks.remove') : t('common.save')}
                   onClick={handleToggleBookmark}
-                >
-                  <Bookmark
-                    size={18}
-                    fill={bookmarked ? 'currentColor' : 'none'}
-                    aria-hidden="true"
-                  />
-                </IconButton>
+                />
               </div>
             </div>
 
-            <p style={{ color: 'var(--color-muted-foreground)' }}>
+            <p className="doc-detail-authors" style={{ color: 'var(--color-muted-foreground)' }}>
               <strong>{t('documents.authors')}:</strong> {doc.authors.join(', ')}
             </p>
 
             {doc.abstract && (
-              <div className="measure">
+              <div className="measure doc-detail-abstract">
                 <h2>{t('documents.abstract')}</h2>
                 <p>{doc.abstract}</p>
               </div>
@@ -415,9 +432,9 @@ export default function DocumentDetailPage() {
                   />
                 </div>
 
-                <Button type="submit" loading={savingReview}>
+                <AnimatedButton type="submit" loading={savingReview}>
                   {t('reviews.submit')}
-                </Button>
+                </AnimatedButton>
               </form>
             )}
 
@@ -453,12 +470,14 @@ export default function DocumentDetailPage() {
                           <span>{rev.rating}/5</span>
                         </span>
                         {canDelete && (
-                          <IconButton
-                            label={t('common.delete')}
-                            onClick={() => setDeleteReviewId(rev.id)}
-                          >
-                            <Trash2 size={16} aria-hidden="true" />
-                          </IconButton>
+                          <AnimateIcon animateOnHover asChild>
+                            <IconButton
+                              label={t('common.delete')}
+                              onClick={() => setDeleteReviewId(rev.id)}
+                            >
+                              <Trash2 size={16} aria-hidden="true" />
+                            </IconButton>
+                          </AnimateIcon>
                         )}
                       </div>
                     </div>
