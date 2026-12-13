@@ -42,7 +42,6 @@ import {
 export { AnimateIcon } from '@animate-ui/react/icons';
 
 // Official Animate UI path-animated icon components (strokeWidth={2})
-export { ArrowUpRight } from './arrow-up-right';
 export { Bookmark } from './bookmark';
 export { Check } from './check';
 export { ChevronLeft } from './chevron-left';
@@ -54,11 +53,9 @@ export { Eye } from './eye';
 export { FileText } from './file-text';
 export { Folder } from './folder';
 export { GraduationCap } from './graduation-cap';
-export { LogIn } from './log-in';
 export { Menu } from './menu';
 export { Notification01 } from './notification-01';
 export { Search } from './search';
-export { Send } from './send';
 export { SendHorizontal } from './send-horizontal';
 export { SlidersHorizontal } from './sliders-horizontal';
 export { Trash2 } from './trash-2';

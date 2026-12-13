@@ -6,19 +6,17 @@ import { useRouter } from 'next/navigation';
 import { useTranslation } from 'react-i18next';
 import {
   AlignLeft,
-  ArrowRight,
   Check,
   CheckCircle2,
   FileCheck,
   FileText,
   Loader2,
-  Send,
   ShieldCheck,
   UploadCloud,
   Users,
   X,
 } from '@/components/animate-ui/icons';
-import { Badge, Button, Input, Select, Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui';
+import { Badge, Input, Select, Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui';
 import { RequireAuth, useAuth } from '@/features/auth';
 import { catalogService } from '@/features/catalog/catalogService';
 import { documentService } from '@/features/documents/documentService';
@@ -305,32 +303,62 @@ export default function UnggahKaryaPage() {
             <span>{t('upload.editorialLead')}</span>{' '}
             <em className="dashboard-editorial-accent">{t('upload.editorialAccent')}</em>
           </h1>
-          <p className="dashboard-subtitle">{t('upload.subtitle')}</p>
+          {!submittedDoc && (
+            <p className="dashboard-subtitle">{t('upload.subtitle')}</p>
+          )}
         </header>
 
         {submittedDoc ? (
-          <div className="wizard-card">
-            <div className="wizard-section">
-              <div className="upload-success-state" role="status">
-                <div className="upload-success-icon">
-                  <CheckCircle2 size={32} aria-hidden="true" />
-                </div>
-                <h2 className="upload-title">{t('upload.successTitle')}</h2>
-                <p className="upload-subtitle">{t('upload.successDesc')}</p>
+          <div className="wizard-card wizard-card-success">
+            <div className="upload-success-state" role="status">
+              <div className="upload-success-icon">
+                <CheckCircle2 size={32} aria-hidden="true" />
+              </div>
+              <h2 className="upload-title">{t('upload.successTitle')}</h2>
+              <p className="upload-subtitle">{t('upload.successDesc')}</p>
 
-                <div className="upload-success-summary">
+              <div className="upload-receipt-card">
+                <div className="upload-receipt-top">
+                  <div className="upload-receipt-meta">
+                    <span>{t(`category.${submittedDoc.category}`)}</span>
+                    <span className="doc-meta-sep" aria-hidden="true">·</span>
+                    <span>{selectedProgramLabel}</span>
+                    {submittedDoc.year && (
+                      <>
+                        <span className="doc-meta-sep" aria-hidden="true">·</span>
+                        <span className="doc-meta-year">{submittedDoc.year}</span>
+                      </>
+                    )}
+                  </div>
                   <Badge variant="neutral">{t(`status.${submittedDoc.status}`)}</Badge>
-                  <strong className="upload-success-doc-title">{submittedDoc.title}</strong>
                 </div>
 
-                <div className="upload-success-actions">
-                  <Link href="/koleksi" className="btn btn-primary">
-                    {t('upload.viewCollection')}
-                  </Link>
-                  <Button type="button" variant="outline" onClick={handleReset}>
-                    {t('upload.uploadAnother')}
-                  </Button>
+                <h3 className="upload-receipt-title">{submittedDoc.title}</h3>
+
+                <div className="upload-receipt-bottom">
+                  <span>{submittedDoc.authors.join(', ')}</span>
+                  {(pdfFile?.name || submittedDoc.pdf_path) && (
+                    <>
+                      <span className="doc-meta-sep" aria-hidden="true">·</span>
+                      <span className="upload-receipt-file">
+                        {pdfFile?.name || submittedDoc.pdf_path.split('/').pop()}
+                      </span>
+                    </>
+                  )}
                 </div>
+              </div>
+
+              <div className="upload-success-actions">
+                <button
+                  type="button"
+                  className="upload-success-text-btn"
+                  onClick={handleReset}
+                >
+                  {t('upload.uploadAnother')}
+                </button>
+                <Link href="/koleksi" className="btn btn-primary upload-success-primary-btn">
+                  {t('upload.viewCollection')}
+                </Link>
               </div>
             </div>
           </div>
@@ -864,10 +892,10 @@ export default function UnggahKaryaPage() {
                 <div className="wizard-footer-actions">
                   <button
                     type="button"
-                    className="wizard-btn-secondary"
+                    className={`wizard-btn-secondary${currentStep > 1 ? ' is-prev' : ''}`}
                     onClick={handleBack}
                   >
-                    {currentStep === 1 ? t('common.cancel') : t('common.previous')}
+                    <span>{currentStep === 1 ? t('common.cancel') : t('common.previous')}</span>
                   </button>
 
                   {currentStep < 3 ? (
@@ -881,7 +909,6 @@ export default function UnggahKaryaPage() {
                           ? t('upload.wizard.nextStep2')
                           : t('upload.wizard.nextStep3')}
                       </span>
-                      <ArrowRight size={16} animateOnHover aria-hidden="true" />
                     </button>
                   ) : (
                     <button
@@ -890,10 +917,8 @@ export default function UnggahKaryaPage() {
                       disabled={submitting}
                       aria-busy={submitting}
                     >
-                      {submitting ? (
+                      {submitting && (
                         <Loader2 size={16} className="animate-spin" aria-hidden="true" />
-                      ) : (
-                        <Send size={16} animateOnHover aria-hidden="true" />
                       )}
                       <span>
                         {submitting

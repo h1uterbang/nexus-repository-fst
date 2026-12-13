@@ -252,37 +252,49 @@ export default function BookmarksPage() {
                 {pagedSubmissions.map((doc) => (
                 <Card key={doc.id} className="doc-card">
                   <div className="doc-card-body">
-                    <div className="doc-card-top">
-                      <div className="doc-card-meta">
-                        <span className="doc-card-category">
-                          {t(`category.${doc.category}`)}
-                        </span>
-                        <span className="doc-meta-sep" aria-hidden="true">
-                          ·
-                        </span>
-                        <span>{getProgramName(doc.study_program)}</span>
-                        {doc.year && (
-                          <>
-                            <span className="doc-meta-sep" aria-hidden="true">
-                              ·
-                            </span>
-                            <span className="doc-meta-year">{doc.year}</span>
-                          </>
+                      <div className="doc-card-top">
+                        <div className="doc-card-meta">
+                          <span className="doc-card-category">
+                            {t(`category.${doc.category}`)}
+                          </span>
+                          <span className="doc-meta-sep" aria-hidden="true">
+                            ·
+                          </span>
+                          <span>{getProgramName(doc.study_program)}</span>
+                          {doc.year && (
+                            <>
+                              <span className="doc-meta-sep" aria-hidden="true">
+                                ·
+                              </span>
+                              <span className="doc-meta-year">{doc.year}</span>
+                            </>
+                          )}
+                        </div>
+
+                        {(doc.status === 'rejected' || doc.status === 'pending') && (
+                          <button
+                            type="button"
+                            className={
+                              doc.status === 'rejected'
+                                ? 'doc-edit-icon-btn doc-edit-icon-btn-primary'
+                                : 'doc-edit-icon-btn'
+                            }
+                            aria-label={t(
+                              doc.status === 'rejected'
+                                ? 'collection.editAndResubmit'
+                                : 'common.edit'
+                            )}
+                            title={t(
+                              doc.status === 'rejected'
+                                ? 'collection.editAndResubmit'
+                                : 'common.edit'
+                            )}
+                            onClick={() => setReviseTarget(doc)}
+                          >
+                            <Pencil size={16} aria-hidden="true" />
+                          </button>
                         )}
                       </div>
-
-                      <Badge
-                        variant={
-                          doc.status === 'published'
-                            ? 'published'
-                            : doc.status === 'rejected'
-                              ? 'danger'
-                              : 'neutral'
-                        }
-                      >
-                        {t(`status.${doc.status}`)}
-                      </Badge>
-                    </div>
 
                     <h2 className="doc-card-title">
                       <Link href={`/documents/${doc.id}`} className="doc-card-title-link">
@@ -307,41 +319,30 @@ export default function BookmarksPage() {
                     )}
                   </div>
 
-                  <div className="doc-card-actions">
-                    <AnimateIcon animateOnHover asChild>
-                      <button
-                        type="button"
-                        className="doc-action-link"
-                        onClick={() => void handleDownload(doc)}
-                      >
-                        <Download size={16} aria-hidden="true" />
-                        <span>{t('documents.downloadPdf')}</span>
-                      </button>
-                    </AnimateIcon>
+                    <div className="doc-card-actions">
+                      <AnimateIcon animateOnHover asChild>
+                        <button
+                          type="button"
+                          className="doc-action-link"
+                          onClick={() => void handleDownload(doc)}
+                        >
+                          <Download size={16} aria-hidden="true" />
+                          <span>{t('documents.downloadPdf')}</span>
+                        </button>
+                      </AnimateIcon>
 
-                    {(doc.status === 'rejected' || doc.status === 'pending') && (
-                      <Button
-                        type="button"
-                        variant={doc.status === 'rejected' ? 'primary' : 'secondary'}
-                        size="sm"
-                        className={
-                          doc.status === 'rejected'
-                            ? 'admin-card-decision-btn admin-card-decision-primary'
-                            : 'admin-card-decision-btn'
+                      <Badge
+                        variant={
+                          doc.status === 'published'
+                            ? 'published'
+                            : doc.status === 'rejected'
+                              ? 'danger'
+                              : 'neutral'
                         }
-                        onClick={() => setReviseTarget(doc)}
                       >
-                        <Pencil size={14} aria-hidden="true" />
-                        <span>
-                          {t(
-                            doc.status === 'rejected'
-                              ? 'collection.editAndResubmit'
-                              : 'common.edit'
-                          )}
-                        </span>
-                      </Button>
-                    )}
-                  </div>
+                        {t(`status.${doc.status}`)}
+                      </Badge>
+                    </div>
                 </Card>
                 ))}
               </div>
@@ -375,6 +376,7 @@ export default function BookmarksPage() {
                     layout
                     exit={{ opacity: 0, scale: 0.97, height: 0, overflow: 'hidden' }}
                     transition={{ duration: 0.26, ease: 'easeOut' }}
+                    style={{ minWidth: 0, maxWidth: '100%' }}
                   >
                     <PublicationCard
                       doc={document}

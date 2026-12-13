@@ -21,7 +21,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     : isHome
       ? 'app-main app-main-home'
       : isUpload
-        ? 'app-main'
+        ? 'app-main app-main-padded'
         : isCatalog
           ? 'app-main app-main-catalog'
           : isCollection || isAdminManage

@@ -73,8 +73,7 @@
   align-items: center;
   justify-content: center;
   min-height: var(--control-height-md);
-  padding: 0 var(--space-4);
-  border-radius: var(--radius-lg);
+  border-radius: 10px;
   font-family: inherit;
   font-size: var(--font-size-sm);
   font-weight: var(--font-weight-semibold);
@@ -85,37 +84,40 @@
   touch-action: manipulation;
   -webkit-tap-highlight-color: transparent;
   transition:
-    background-color var(--duration-fast) var(--ease-out),
-    border-color var(--duration-fast) var(--ease-out),
-    color var(--duration-fast) var(--ease-out),
-    transform var(--duration-fast) var(--ease-out);
+    transform 0.15s ease,
+    background-color 0.15s ease,
+    border-color 0.15s ease,
+    color 0.15s ease;
 }
 
 .cancelBtn {
-  background-color: var(--color-card);
-  color: var(--color-foreground);
-  border: 1px solid var(--color-border);
+  background-color: transparent;
+  color: var(--color-gray-500);
+  border: none;
+  box-shadow: none;
+  padding: 10px 14px;
 }
 
 .cancelBtn:hover:not(:disabled) {
-  background-color: var(--color-muted);
-  border-color: var(--color-gray-300);
+  background-color: transparent;
+  color: var(--color-foreground);
 }
 
 .actionBtn {
-  background-color: var(--color-navy-950);
+  padding: 0 var(--space-4);
+  background-color: var(--color-royal-avatar);
   color: var(--color-white);
-  border: 1px solid var(--color-navy-950);
+  border: 1px solid var(--color-royal-avatar);
 }
 
 .actionBtn:hover:not(:disabled) {
-  background-color: var(--color-navy-900);
-  border-color: var(--color-navy-900);
+  background-color: var(--color-blue-700);
+  border-color: var(--color-blue-700);
 }
 
 .cancelBtn:active:not(:disabled),
 .actionBtn:active:not(:disabled) {
-  transform: scale(0.97);
+  transform: scale(0.98);
 }
 
 .cancelBtn:disabled,

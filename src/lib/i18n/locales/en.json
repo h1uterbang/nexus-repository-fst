@@ -18,6 +18,8 @@
     "login": "Sign In",
     "register": "Register",
     "logout": "Sign Out",
+    "logoutConfirmTitle": "Log Out of Account?",
+    "logoutConfirmDesc": "You will need to sign in again to access your collection and upload works.",
     "adminModeration": "Manage",
     "switchLanguage": "Switch language",
     "profileMenu": "Profile menu",
@@ -420,7 +422,7 @@
     "uploading": "Uploading...",
     "unsavedPrompt": "You have unsaved changes. Are you sure you want to leave this page?",
     "successTitle": "Scholarly Work Submitted Successfully",
-    "successDesc": "Your scholarly work has been added to the Pending Review queue and will be published once approved in Manage Publications.",
+    "successDesc": "Your submission has entered the admin review queue.",
     "viewCollection": "View Collection",
     "uploadAnother": "Submit Another",
     "wizard": {
@@ -443,8 +445,8 @@
       "abstractSummaryLabel": "Abstract Summary",
       "declarationLabel": "I declare that this scholarly work is original and ready for verification on the FST Repository.",
       "declarationRequired": "Please check the originality declaration before submitting.",
-      "nextStep2": "Next: Abstract & PDF",
-      "nextStep3": "Next: Review & Submit",
+      "nextStep2": "Abstract & PDF",
+      "nextStep3": "Review & Submit",
       "reassurance": "Verified by admin before publishing."
     },
     "errors": {
@@ -509,6 +511,7 @@
     "linkBookmarks": "My Collection",
     "linkAuth": "Sign In / Register",
     "copyright": "© {{year}} FST Repository — UIN Syarif Hidayatullah Jakarta",
+    "copyrightShort": "© {{year}} FST Repository · UIN Jakarta",
     "legalAccess": "Access Policy",
     "legalTerms": "Terms",
     "legalHelp": "Help"

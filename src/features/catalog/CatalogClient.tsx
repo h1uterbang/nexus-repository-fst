@@ -5,6 +5,7 @@ import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useTranslation } from 'react-i18next';
 import {
   AnimateIcon,
+  Check,
   Search,
   SendHorizontal,
   SlidersHorizontal,
@@ -18,7 +19,6 @@ import {
   ErrorState,
   Input,
   Pagination,
-  Select,
   Skeleton,
   Tooltip,
   TooltipContent,
@@ -62,8 +62,34 @@ export function CatalogClient({
   const lang = (i18n.language?.slice(0, 2) || 'id') as SupportedLang;
 
   const qParam = searchParams?.get('q') ?? '';
-  const catParam = (searchParams?.get('category') ?? '') as DocumentCategory | '';
-  const progParam = searchParams?.get('program') ?? '';
+  const catParamRaw = searchParams?.get('category') ?? '';
+  const progParamRaw = searchParams?.get('program') ?? '';
+  const catList = React.useMemo(
+    () =>
+      Array.from(
+        new Set(
+          catParamRaw
+            .split(',')
+            .map((v) => v.trim())
+            .filter((v): v is DocumentCategory => CATEGORIES.includes(v as DocumentCategory))
+        )
+      ),
+    [catParamRaw]
+  );
+  const progList = React.useMemo(
+    () =>
+      Array.from(
+        new Set(
+          progParamRaw
+            .split(',')
+            .map((v) => v.trim())
+            .filter(Boolean)
+        )
+      ),
+    [progParamRaw]
+  );
+  const catParam = catList.join(',');
+  const progParam = progList.join(',');
   const yearParam = searchParams?.get('year') ?? '';
   const pageParam = Math.max(1, Number(searchParams?.get('page') ?? '1') || 1);
   const [currentPage, setCurrentPage] = React.useState(pageParam);
@@ -77,8 +103,8 @@ export function CatalogClient({
   const [searchInput, setSearchInput] = React.useState(qParam);
   const [isMobileViewport, setIsMobileViewport] = React.useState(false);
   const [filterOpen, setFilterOpen] = React.useState(false);
-  const [draftCategory, setDraftCategory] = React.useState<string>(catParam);
-  const [draftProgram, setDraftProgram] = React.useState<string>(progParam);
+  const [draftCategories, setDraftCategories] = React.useState<DocumentCategory[]>(catList);
+  const [draftPrograms, setDraftPrograms] = React.useState<string[]>(progList);
   const [draftYear, setDraftYear] = React.useState<string>(yearParam);
   const [programs, setPrograms] = React.useState<StudyProgram[]>(initialPrograms);
   const [items, setItems] = React.useState<DocumentRow[]>(initialItems);
@@ -105,11 +131,11 @@ export function CatalogClient({
 
   React.useEffect(() => {
     if (filterOpen) {
-      setDraftCategory(catParam);
-      setDraftProgram(progParam);
+      setDraftCategories(catList);
+      setDraftPrograms(progList);
       setDraftYear(yearParam);
     }
-  }, [filterOpen, catParam, progParam, yearParam]);
+  }, [filterOpen, catList, progList, yearParam]);
 
   React.useEffect(() => {
     if (!filterOpen) return;
@@ -168,15 +194,12 @@ export function CatalogClient({
     setLoading(true);
     setError(false);
     try {
-      const validCategory = CATEGORIES.includes(catParam as DocumentCategory)
-        ? (catParam as DocumentCategory)
-        : '';
       const parsedYear = yearParam && /^\d{4}$/.test(yearParam) ? Number(yearParam) : null;
 
       const res = await catalogService.searchDocuments({
         q: qParam,
-        category: validCategory,
-        program: progParam,
+        category: catList,
+        program: progList,
         year: parsedYear,
         page: currentPage,
         pageSize,
@@ -188,7 +211,7 @@ export function CatalogClient({
     } finally {
       setLoading(false);
     }
-  }, [qParam, catParam, progParam, yearParam, currentPage, pageSize]);
+  }, [qParam, catList, progList, yearParam, currentPage, pageSize]);
 
   React.useEffect(() => {
     if (isInitialMountRef.current) {
@@ -267,7 +290,7 @@ export function CatalogClient({
       updateUrl({ page: totalPages });
     }
   }, [loading, total, currentPage, totalPages, updateUrl]);
-  const activeFilterCount = [catParam, progParam, yearParam].filter(Boolean).length;
+  const activeFilterCount = catList.length + progList.length + (yearParam ? 1 : 0);
   const hasFilters = Boolean(qParam || activeFilterCount > 0);
 
   const programNameMap = React.useMemo(() => {
@@ -286,29 +309,42 @@ export function CatalogClient({
     [programNameMap]
   );
 
-  const categoryOptions = React.useMemo(
-    () => [
-      { value: '', label: t('common.all') },
-      ...CATEGORIES.map((c) => ({ value: c, label: t(`category.${c}`) })),
-    ],
-    [t]
+  const toggleCategoryImmediate = React.useCallback(
+    (code: DocumentCategory) => {
+      const next = catList.includes(code)
+        ? catList.filter((item) => item !== code)
+        : [...catList, code];
+      updateUrl({ category: next.join(','), page: 1 });
+    },
+    [catList, updateUrl]
   );
 
-  const programOptions = React.useMemo(
-    () => [
-      { value: '', label: t('common.all') },
-      ...programs.map((p) => ({
-        value: p.code,
-        label: lang === 'en' ? p.name_en : p.name_id,
-      })),
-    ],
-    [programs, lang, t]
+  const toggleProgramImmediate = React.useCallback(
+    (code: string) => {
+      const next = progList.includes(code)
+        ? progList.filter((item) => item !== code)
+        : [...progList, code];
+      updateUrl({ program: next.join(','), page: 1 });
+    },
+    [progList, updateUrl]
   );
+
+  const toggleDraftCategory = React.useCallback((code: DocumentCategory) => {
+    setDraftCategories((prev) =>
+      prev.includes(code) ? prev.filter((item) => item !== code) : [...prev, code]
+    );
+  }, []);
+
+  const toggleDraftProgram = React.useCallback((code: string) => {
+    setDraftPrograms((prev) =>
+      prev.includes(code) ? prev.filter((item) => item !== code) : [...prev, code]
+    );
+  }, []);
 
   const resetAll = React.useCallback(() => {
     setSearchInput('');
-    setDraftCategory('');
-    setDraftProgram('');
+    setDraftCategories([]);
+    setDraftPrograms([]);
     setDraftYear('');
     setFilterOpen(false);
     startTransition(() => {
@@ -318,13 +354,13 @@ export function CatalogClient({
 
   const applyMobileFilters = React.useCallback(() => {
     updateUrl({
-      category: draftCategory,
-      program: draftProgram,
+      category: draftCategories.join(','),
+      program: draftPrograms.join(','),
       year: draftYear.trim(),
       page: 1,
     });
     setFilterOpen(false);
-  }, [draftCategory, draftProgram, draftYear, updateUrl]);
+  }, [draftCategories, draftPrograms, draftYear, updateUrl]);
 
   const getPageHref = React.useCallback(
     (targetPage: number) => {
@@ -382,21 +418,83 @@ export function CatalogClient({
           </div>
 
           <div className="catalog-sidebar-group">
-            <Select
-              label={t('catalog.categoryLabel')}
-              value={catParam}
-              onChange={(e) => updateUrl({ category: e.target.value, page: 1 })}
-              options={categoryOptions}
-            />
+            <div className="catalog-filter-group-label" id="sidebar-cat-label">
+              {t('catalog.categoryLabel')}
+            </div>
+            <div
+              className="catalog-multiselect-list"
+              role="group"
+              aria-labelledby="sidebar-cat-label"
+            >
+              <button
+                type="button"
+                className={`catalog-multiselect-item${catList.length === 0 ? ' is-selected' : ''}`}
+                aria-pressed={catList.length === 0}
+                onClick={() => updateUrl({ category: '', page: 1 })}
+              >
+                <span className="catalog-multiselect-check" aria-hidden="true">
+                  {catList.length === 0 && <Check size={12} />}
+                </span>
+                <span>{t('common.all')}</span>
+              </button>
+              {CATEGORIES.map((c) => {
+                const selected = catList.includes(c);
+                return (
+                  <button
+                    key={c}
+                    type="button"
+                    className={`catalog-multiselect-item${selected ? ' is-selected' : ''}`}
+                    aria-pressed={selected}
+                    onClick={() => toggleCategoryImmediate(c)}
+                  >
+                    <span className="catalog-multiselect-check" aria-hidden="true">
+                      {selected && <Check size={12} />}
+                    </span>
+                    <span>{t(`category.${c}`)}</span>
+                  </button>
+                );
+              })}
+            </div>
           </div>
 
           <div className="catalog-sidebar-group">
-            <Select
-              label={t('catalog.programLabel')}
-              value={progParam}
-              onChange={(e) => updateUrl({ program: e.target.value, page: 1 })}
-              options={programOptions}
-            />
+            <div className="catalog-filter-group-label" id="sidebar-prog-label">
+              {t('catalog.programLabel')}
+            </div>
+            <div
+              className="catalog-multiselect-list"
+              role="group"
+              aria-labelledby="sidebar-prog-label"
+            >
+              <button
+                type="button"
+                className={`catalog-multiselect-item${progList.length === 0 ? ' is-selected' : ''}`}
+                aria-pressed={progList.length === 0}
+                onClick={() => updateUrl({ program: '', page: 1 })}
+              >
+                <span className="catalog-multiselect-check" aria-hidden="true">
+                  {progList.length === 0 && <Check size={12} />}
+                </span>
+                <span>{t('common.all')}</span>
+              </button>
+              {programs.map((p) => {
+                const selected = progList.includes(p.code);
+                return (
+                  <button
+                    key={p.code}
+                    type="button"
+                    className={`catalog-multiselect-item${selected ? ' is-selected' : ''}`}
+                    aria-pressed={selected}
+                    onClick={() => toggleProgramImmediate(p.code)}
+                  >
+                    <span className="catalog-multiselect-check" aria-hidden="true">
+                      {selected && <Check size={12} />}
+                    </span>
+                    <span>{lang === 'en' ? p.name_en : p.name_id}</span>
+                  </button>
+                );
+              })}
+            </div>
           </div>
 
           <div className="catalog-sidebar-group">
@@ -521,26 +619,28 @@ export function CatalogClient({
                   <X size={14} aria-hidden="true" />
                 </button>
               )}
-              {catParam && (
+              {catList.map((cat) => (
                 <button
+                  key={cat}
                   type="button"
                   className="filter-chip"
-                  onClick={() => updateUrl({ category: '', page: 1 })}
+                  onClick={() => toggleCategoryImmediate(cat)}
                 >
-                  <span>{t(`category.${catParam}`)}</span>
+                  <span>{t(`category.${cat}`)}</span>
                   <X size={14} aria-hidden="true" />
                 </button>
-              )}
-              {progParam && (
+              ))}
+              {progList.map((prog) => (
                 <button
+                  key={prog}
                   type="button"
                   className="filter-chip"
-                  onClick={() => updateUrl({ program: '', page: 1 })}
+                  onClick={() => toggleProgramImmediate(prog)}
                 >
-                  <span>{getProgramName(progParam)}</span>
+                  <span>{getProgramName(prog)}</span>
                   <X size={14} aria-hidden="true" />
                 </button>
-              )}
+              ))}
               {yearParam && (
                 <button
                   type="button"
@@ -669,19 +769,91 @@ export function CatalogClient({
             </div>
 
             <div className="catalog-filter-sheet-body">
-              <Select
-                label={t('catalog.categoryLabel')}
-                value={draftCategory}
-                onChange={(e) => setDraftCategory(e.target.value)}
-                options={categoryOptions}
-              />
+              <div className="catalog-filter-group">
+                <div className="catalog-filter-group-label" id="mobile-cat-label">
+                  <span>{t('catalog.categoryLabel')}</span>
+                  {draftCategories.length > 0 && (
+                    <Badge variant="primary">{draftCategories.length}</Badge>
+                  )}
+                </div>
+                <div
+                  className="catalog-multiselect-chips"
+                  role="group"
+                  aria-labelledby="mobile-cat-label"
+                >
+                  <button
+                    type="button"
+                    className={`catalog-multiselect-chip${draftCategories.length === 0 ? ' is-selected' : ''}`}
+                    aria-pressed={draftCategories.length === 0}
+                    onClick={() => setDraftCategories([])}
+                  >
+                    <span className="catalog-multiselect-check" aria-hidden="true">
+                      {draftCategories.length === 0 && <Check size={12} />}
+                    </span>
+                    <span>{t('common.all')}</span>
+                  </button>
+                  {CATEGORIES.map((c) => {
+                    const selected = draftCategories.includes(c);
+                    return (
+                      <button
+                        key={c}
+                        type="button"
+                        className={`catalog-multiselect-chip${selected ? ' is-selected' : ''}`}
+                        aria-pressed={selected}
+                        onClick={() => toggleDraftCategory(c)}
+                      >
+                        <span className="catalog-multiselect-check" aria-hidden="true">
+                          {selected && <Check size={12} />}
+                        </span>
+                        <span>{t(`category.${c}`)}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
 
-              <Select
-                label={t('catalog.programLabel')}
-                value={draftProgram}
-                onChange={(e) => setDraftProgram(e.target.value)}
-                options={programOptions}
-              />
+              <div className="catalog-filter-group">
+                <div className="catalog-filter-group-label" id="mobile-prog-label">
+                  <span>{t('catalog.programLabel')}</span>
+                  {draftPrograms.length > 0 && (
+                    <Badge variant="primary">{draftPrograms.length}</Badge>
+                  )}
+                </div>
+                <div
+                  className="catalog-multiselect-chips"
+                  role="group"
+                  aria-labelledby="mobile-prog-label"
+                >
+                  <button
+                    type="button"
+                    className={`catalog-multiselect-chip${draftPrograms.length === 0 ? ' is-selected' : ''}`}
+                    aria-pressed={draftPrograms.length === 0}
+                    onClick={() => setDraftPrograms([])}
+                  >
+                    <span className="catalog-multiselect-check" aria-hidden="true">
+                      {draftPrograms.length === 0 && <Check size={12} />}
+                    </span>
+                    <span>{t('common.all')}</span>
+                  </button>
+                  {programs.map((p) => {
+                    const selected = draftPrograms.includes(p.code);
+                    return (
+                      <button
+                        key={p.code}
+                        type="button"
+                        className={`catalog-multiselect-chip${selected ? ' is-selected' : ''}`}
+                        aria-pressed={selected}
+                        onClick={() => toggleDraftProgram(p.code)}
+                      >
+                        <span className="catalog-multiselect-check" aria-hidden="true">
+                          {selected && <Check size={12} />}
+                        </span>
+                        <span>{lang === 'en' ? p.name_en : p.name_id}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
 
               <Input
                 label={t('catalog.yearLabel')}
@@ -695,10 +867,10 @@ export function CatalogClient({
             </div>
 
             <div className="catalog-filter-sheet-footer">
-              <Button variant="secondary" onClick={resetAll}>
+              <Button type="button" variant="ghost" onClick={resetAll}>
                 {t('common.resetFilters')}
               </Button>
-              <Button variant="primary" onClick={applyMobileFilters}>
+              <Button type="button" variant="primary" onClick={applyMobileFilters}>
                 {t('catalog.applyFilters')}
               </Button>
             </div>

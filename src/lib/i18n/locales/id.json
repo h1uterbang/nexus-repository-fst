@@ -18,6 +18,8 @@
     "login": "Masuk",
     "register": "Daftar",
     "logout": "Keluar",
+    "logoutConfirmTitle": "Keluar dari Akun?",
+    "logoutConfirmDesc": "Anda perlu masuk kembali untuk mengakses koleksi dan mengunggah karya ilmiah.",
     "adminModeration": "Kelola",
     "switchLanguage": "Ganti bahasa",
     "profileMenu": "Menu profil",
@@ -415,12 +417,12 @@
     "pdfDropHint": "Pilih atau seret file PDF ke sini",
     "pdfConstraint": "Format .pdf · Ukuran maksimal 20 MB",
     "pdfRemove": "Hapus",
-    "submitButton": "Kirim Karya Ilmiah",
+    "submitButton": "Kirim Karya",
     "submitting": "Mengirim...",
     "uploading": "Mengunggah...",
     "unsavedPrompt": "Perubahan yang belum disimpan akan hilang. Yakin ingin meninggalkan halaman ini?",
     "successTitle": "Karya Ilmiah Berhasil Diunggah",
-    "successDesc": "Karya ilmiah Anda telah masuk ke antrean Menunggu Verifikasi dan akan terbit di repositori setelah disetujui melalui halaman Kelola Publikasi.",
+    "successDesc": "Pengajuan Anda telah masuk antrean verifikasi admin.",
     "viewCollection": "Lihat Koleksi Saya",
     "uploadAnother": "Unggah Karya Lain",
     "wizard": {
@@ -443,8 +445,8 @@
       "abstractSummaryLabel": "Ringkasan Abstrak",
       "declarationLabel": "Saya menyatakan karya ilmiah ini asli dan siap diverifikasi untuk publikasi di Repositori FST.",
       "declarationRequired": "Harap centang pernyataan keaslian karya sebelum mengirim.",
-      "nextStep2": "Lanjut: Abstrak & PDF",
-      "nextStep3": "Lanjut: Tinjau & Kirim",
+      "nextStep2": "Abstrak & PDF",
+      "nextStep3": "Tinjau & Kirim",
       "reassurance": "Diverifikasi admin sebelum terbit."
     },
     "errors": {
@@ -509,6 +511,7 @@
     "linkBookmarks": "Koleksi Saya",
     "linkAuth": "Masuk / Daftar",
     "copyright": "© {{year}} Repositori FST — UIN Syarif Hidayatullah Jakarta",
+    "copyrightShort": "© {{year}} Repositori FST · UIN Jakarta",
     "legalAccess": "Kebijakan Akses",
     "legalTerms": "Ketentuan",
     "legalHelp": "Bantuan"

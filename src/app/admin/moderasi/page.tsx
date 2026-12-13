@@ -401,13 +401,6 @@ export default function AdminManagePage() {
                   <div className="doc-card-body">
                     <div className="doc-card-top admin-card-top">
                       <div className="doc-card-meta admin-card-status-row">
-                        <Badge
-                          variant={getStatusBadgeVariant(doc.status)}
-                          className="admin-card-status-badge"
-                        >
-                          {t(`status.${doc.status}`)}
-                        </Badge>
-                        <span className="doc-meta-sep admin-meta-leading-sep" aria-hidden="true">·</span>
                         <div className="admin-card-meta-text">
                           <span className="doc-card-category">{t(`category.${doc.category}`)}</span>
                           <span className="doc-meta-sep" aria-hidden="true">·</span>
@@ -720,7 +713,7 @@ export default function AdminManagePage() {
                     href={previewUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="btn btn-outline"
+                    className="upload-success-text-btn"
                   >
                     <ExternalLink size={16} aria-hidden="true" />
                     <span>{t('documents.openNewTab')}</span>
@@ -773,7 +766,7 @@ export default function AdminManagePage() {
               <div className="dialog-actions">
                 <Button
                   type="button"
-                  variant="secondary"
+                  variant="ghost"
                   disabled={busyId === rejectTarget.id}
                   onClick={() => setRejectTarget(null)}
                 >

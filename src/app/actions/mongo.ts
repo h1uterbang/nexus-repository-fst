@@ -21,14 +21,20 @@ const fields = z.object({
   year: z.number().int().min(1000).max(9999).nullable(),
   pdf_path: z.string().regex(/^[a-f0-9]{24}$/),
 });
+const multiValue = z.union([z.string(), z.array(z.string())]).optional();
 const filters = z.object({
-  program: z.string().optional(),
-  category: z.string().optional(),
+  program: multiValue,
+  category: multiValue,
   year: z.number().int().nullish(),
   q: z.string().max(300).optional(),
   page: z.number().int().positive().max(1000000).optional(),
   pageSize: z.number().int().positive().max(500).optional(),
 });
+function toFilterList(value: string | string[] | undefined): string[] {
+  if (!value) return [];
+  const raw = Array.isArray(value) ? value : value.split(',');
+  return Array.from(new Set(raw.map((v) => v.trim()).filter(Boolean)));
+}
 function requireAccess(ok: unknown): asserts ok {
   if (!ok) throw new AppError('common.retry');
 }
@@ -52,7 +58,7 @@ export async function execute(op: string, raw: string) {
     if (e instanceof AppError) return { error: e.code };
     if (e instanceof MongoServerError && e.code === 11000 && op === 'signUp')
       return { error: 'auth.errors.emailTaken' };
-    console.error('Nexus', op, e instanceof Error ? e.name : 'error');
+    console.error('Nexus', op, e);
     return { error: 'common.retry' };
   }
 }
@@ -80,8 +86,14 @@ async function dispatch(op: string, a: Record<string, unknown>) {
   ) {
     const f = filters.parse(a.params ?? a.filter ?? {});
     const match: Document = { status: 'published' };
-    if (f.program) match.study_program = f.program;
-    if (f.category) match.category = f.category;
+    const programList = toFilterList(f.program);
+    if (programList.length === 1) match.study_program = programList[0];
+    else if (programList.length > 1) match.study_program = { $in: programList };
+    const categoryList = toFilterList(f.category).filter((c) =>
+      CATEGORIES.includes(c as (typeof CATEGORIES)[number])
+    );
+    if (categoryList.length === 1) match.category = categoryList[0];
+    else if (categoryList.length > 1) match.category = { $in: categoryList };
     if (f.year) match.year = f.year;
     if (op === 'searchDocuments') {
       if (f.q?.trim()) {
@@ -139,12 +151,12 @@ async function dispatch(op: string, a: Record<string, unknown>) {
   const jar = await cookies();
   if (op === 'signUp' || op === 'signIn') {
     const email = z
-        .string()
-        .trim()
-        .email()
-        .max(254)
-        .parse(a.email)
-        .toLowerCase(),
+      .string()
+      .trim()
+      .email()
+      .max(254)
+      .parse(a.email)
+      .toLowerCase(),
       password = z.string().min(6).max(256).parse(a.password);
     let u: Document | null = await users.findOne({ email });
     const salt = u?.salt ?? randomBytes(16).toString('hex');
@@ -260,10 +272,10 @@ async function dispatch(op: string, a: Record<string, unknown>) {
       if (!create)
         requireAccess(
           old &&
-            (admin ||
-              (old.uploaded_by === user_id &&
-                old.status === 'rejected' &&
-                op === 'updateDocument')),
+          (admin ||
+            (old.uploaded_by === user_id &&
+              old.status === 'rejected' &&
+              op === 'updateDocument')),
         );
       const bucket = new GridFSBucket(db);
       const condition = { id, updated_at: old?.updated_at };
@@ -282,8 +294,8 @@ async function dispatch(op: string, a: Record<string, unknown>) {
           create || !admin
             ? 'pending'
             : z
-                .enum(['pending', 'draft', 'published', 'rejected', 'archived'])
-                .parse(input.status ?? old?.status);
+              .enum(['pending', 'draft', 'published', 'rejected', 'archived'])
+              .parse(input.status ?? old?.status);
         const unchanged = status === old?.status;
         const verified = status === 'published' || status === 'rejected';
         const changes = {
@@ -341,7 +353,7 @@ async function dispatch(op: string, a: Record<string, unknown>) {
         result = await docs.findOne({ id }, { projection });
       }
       if (old && old.pdf_path !== result?.pdf_path)
-        await bucket.delete(new ObjectId(old.pdf_path)).catch(() => {});
+        await bucket.delete(new ObjectId(old.pdf_path)).catch(() => { });
       await revalidateRepositoryCache();
       return result;
     }

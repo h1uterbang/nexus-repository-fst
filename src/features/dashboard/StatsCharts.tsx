@@ -274,7 +274,7 @@ export function StatsCharts({ stats, programs, emptySlot }: StatsChartsProps) {
                     viewBox={`0 0 ${donutSize} ${donutSize}`}
                     role="img"
                     aria-label={t('dashboard.byCategoryTitle')}
-                    style={{ flexShrink: 0 }}
+                    style={{ flexShrink: 0, maxWidth: '100%', height: 'auto' }}
                   >
                     <circle
                       cx={donutCenter}
@@ -870,7 +870,7 @@ export function StatsCharts({ stats, programs, emptySlot }: StatsChartsProps) {
                           gap: '2px',
                           backgroundColor: '#FFFFFF',
                           width: `${trackWidthPct}%`,
-                          minWidth: 'fit-content',
+                          minWidth: 0,
                           maxWidth: '100%',
                           height: '100%',
                           transformOrigin: 'left',

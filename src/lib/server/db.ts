@@ -1,13 +1,19 @@
+import dns from 'node:dns';
+
 import { MongoClient, Db } from 'mongodb';
 import { cookies } from 'next/headers';
 import { createHash } from 'node:crypto';
 import { MOCK_STUDY_PROGRAMS } from '@/lib/mock/store';
 
 async function connect() {
+  dns.setServers(['1.1.1.1', '8.8.8.8']);
   const client = new MongoClient(process.env.MONGODB_URI!, {
-    serverSelectionTimeoutMS: 5000,
+    serverSelectionTimeoutMS: 20000,
+    connectTimeoutMS: 20000,
+    family: 4,
   });
   try {
+    await client.connect();
     const db = client.db(process.env.MONGODB_DB || 'nexus_fst');
     await Promise.all([
       ...['documents', 'users', 'reviews', 'study_programs'].map((name) =>
@@ -49,15 +55,19 @@ async function connect() {
     throw e;
   }
 }
+
 let pending: Promise<Db> | undefined;
+
 export function database() {
   return (pending ??= connect().catch((e) => {
     pending = undefined;
     throw e;
   }));
 }
+
 export const digest = (s: string) =>
   createHash('sha256').update(s).digest('hex');
+
 export async function current(db: Db) {
   const token = digest((await cookies()).get('nexus')?.value || '');
   const session = await db

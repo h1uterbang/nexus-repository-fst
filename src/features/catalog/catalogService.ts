@@ -8,8 +8,8 @@ import {
 
 export interface CatalogSearchParams {
   q?: string;
-  category?: DocumentCategory | '';
-  program?: string;
+  category?: DocumentCategory | DocumentCategory[] | '';
+  program?: string | string[];
   year?: number | null;
   page?: number;
   pageSize?: number;

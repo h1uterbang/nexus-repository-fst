@@ -393,7 +393,7 @@ export function EditPublicationModal({
           </div>
 
           <footer className={styles.footer}>
-            <Button type="button" variant="secondary" disabled={busy} onClick={onClose}>
+            <Button type="button" variant="ghost" disabled={busy} onClick={onClose}>
               {t('common.cancel')}
             </Button>
             <Button type="submit" variant="primary" className={styles.submitBtn} loading={busy}>

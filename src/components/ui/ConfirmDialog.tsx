@@ -49,7 +49,7 @@ export function ConfirmDialog({
         <h2 id="confirm-title">{title}</h2>
         <p>{description}</p>
         <div className="dialog-actions">
-          <Button variant="secondary" onClick={onCancel} disabled={loading}>
+          <Button variant="ghost" onClick={onCancel} disabled={loading}>
             {cancelLabel}
           </Button>
           <Button

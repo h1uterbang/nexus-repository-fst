@@ -28,7 +28,7 @@ export function Footer() {
                   duration={2.8}
                   wave={false}
                   color="var(--color-navy-950)"
-                  shimmeringColor="var(--color-royal-avatar)"
+                  shimmeringColor="var(--color-sky-600)"
                 />
               </span>
             </Link>
@@ -181,7 +181,12 @@ export function Footer() {
 
         <div className="footer-bottom">
           <span className="footer-copyright">
-            {t('footer.copyright', { year: currentYear })}
+            <span className="footer-copyright-full">
+              {t('footer.copyright', { year: currentYear })}
+            </span>
+            <span className="footer-copyright-short">
+              {t('footer.copyrightShort', { year: currentYear })}
+            </span>
           </span>
 
           <div className="footer-legal-links">

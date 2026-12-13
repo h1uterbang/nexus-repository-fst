@@ -20,7 +20,19 @@ import {
   X,
 } from '@/components/animate-ui/icons';
 import { useAuth } from '@/features/auth';
-import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from '@/components/ui';
 import { LanguageSwitcher } from './LanguageSwitcher';
 
 export function Navbar() {
@@ -34,6 +46,7 @@ export function Navbar() {
 
   const [menuOpen, setMenuOpen] = React.useState(false);
   const [accountOpen, setAccountOpen] = React.useState(false);
+  const [logoutDialogOpen, setLogoutDialogOpen] = React.useState(false);
   const [pastHero, setPastHero] = React.useState(!isHome);
   const [scrolled, setScrolled] = React.useState(false);
   const [compact, setCompact] = React.useState(false);
@@ -119,7 +132,7 @@ export function Navbar() {
   React.useEffect(() => {
     setMenuOpen(false);
     setAccountOpen(false);
-  }, [pathname, isHome]);
+  }, [pathname, isHome, isAuthRoute]);
 
   React.useEffect(() => {
     if (!accountOpen) return;
@@ -145,7 +158,7 @@ export function Navbar() {
       const currentY = Math.max(0, window.scrollY || 0);
       const delta = currentY - lastScrollY.current;
 
-      setScrolled(currentY > 4);
+      setScrolled(!isAuthRoute && currentY > 4);
 
       if (!isHome) {
         setPastHero(true);
@@ -191,7 +204,7 @@ export function Navbar() {
         rafIdRef.current = null;
       }
     };
-  }, [pathname, isHome]);
+  }, [pathname, isHome, isAuthRoute]);
 
   React.useEffect(() => {
     if (!menuOpen) return;
@@ -225,9 +238,14 @@ export function Navbar() {
     setMenuOpen(false);
   };
 
-  const handleLogout = async () => {
+  const requestLogout = () => {
     setMenuOpen(false);
     setAccountOpen(false);
+    setLogoutDialogOpen(true);
+  };
+
+  const handleConfirmLogout = async () => {
+    setLogoutDialogOpen(false);
     await signOut();
     router.replace('/');
   };
@@ -248,7 +266,7 @@ export function Navbar() {
       <header
         className="hero-top-nav"
         data-surface={surface}
-        data-scrolled={scrolled ? 'true' : 'false'}
+        data-scrolled={scrolled && !isAuthRoute ? 'true' : 'false'}
         data-compact={compact && !isAuthRoute ? 'true' : 'false'}
         data-auth={isAuthRoute ? 'true' : undefined}
         aria-label={t('app.name')}
@@ -292,7 +310,7 @@ export function Navbar() {
                   wave={false}
                   color={surface === 'light' ? 'var(--color-gray-900)' : 'var(--color-white)'}
                   shimmeringColor={
-                    surface === 'light' ? 'var(--color-royal-avatar)' : 'var(--color-gold-400)'
+                    surface === 'light' ? 'var(--color-sky-600)' : 'var(--color-gold-400)'
                   }
                 />
               )}
@@ -380,7 +398,7 @@ export function Navbar() {
                         type="button"
                         role="menuitem"
                         className="hero-account-popover-item hero-account-popover-logout"
-                        onClick={handleLogout}
+                        onClick={requestLogout}
                       >
                         <LogOut size={16} aria-hidden="true" />
                         <span>{t('nav.logout')}</span>
@@ -474,7 +492,7 @@ export function Navbar() {
                 duration={2.8}
                 wave={false}
                 color="var(--color-navy-950)"
-                shimmeringColor="var(--color-primary)"
+                shimmeringColor="var(--color-sky-600)"
               />
             )}
           </Link>
@@ -565,7 +583,7 @@ export function Navbar() {
                     type="button"
                     className="btn btn-outline btn-sm"
                     tabIndex={menuOpen ? 0 : -1}
-                    onClick={handleLogout}
+                    onClick={requestLogout}
                   >
                     <LogOut size={16} aria-hidden="true" />
                     <span>{t('nav.logout')}</span>
@@ -623,7 +641,7 @@ export function Navbar() {
                     type="button"
                     className="morph-nav-logout-btn"
                     tabIndex={menuOpen ? 0 : -1}
-                    onClick={handleLogout}
+                    onClick={requestLogout}
                   >
                     <LogOut size={16} aria-hidden="true" />
                     <span>{t('nav.logout')}</span>
@@ -643,6 +661,24 @@ export function Navbar() {
           </div>
         </div>
       </div>
+
+      <AlertDialog open={logoutDialogOpen} onOpenChange={setLogoutDialogOpen}>
+        <AlertDialogContent from="top">
+          <AlertDialogHeader>
+            <AlertDialogTitle>{t('nav.logoutConfirmTitle')}</AlertDialogTitle>
+            <AlertDialogDescription>{t('nav.logoutConfirmDesc')}</AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>{t('common.cancel')}</AlertDialogCancel>
+            <AlertDialogAction
+              className="alert-action-destructive"
+              onClick={() => void handleConfirmLogout()}
+            >
+              {t('nav.logout')}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </>
   );
 }

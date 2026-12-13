@@ -192,7 +192,7 @@
   --spacing-section:    var(--space-12);
   --spacing-section-lg: var(--space-16);
 
-  --page-padding-x: var(--space-5);
+  --page-padding-x: var(--space-4);
 
   /* ---------- Layer 3: Component Tokens ---------- */
   --button-bg:                   var(--color-primary);
@@ -240,7 +240,7 @@
   --marquee-dot:          var(--color-gray-400);
 }
 
-@media (min-width: 768px) {
+@media (min-width: 769px) {
   :root {
     --page-padding-x: var(--space-6);
   }
