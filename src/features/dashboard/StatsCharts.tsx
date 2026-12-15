@@ -19,20 +19,20 @@ export interface StatsChartsProps {
 const HOVER_ACCENT = '#D99B26';
 
 /**
- * Curated 7-step dark-to-light single-hue blue ramp:
- * Step 1 (Smallest) = #0B2545 -> Step 7 (Largest) = #93C5FD
+ * Curated 7-step dark-to-light single-hue UIN Text Blue (#2B6097) ramp:
+ * Step 1 (Smallest) = #123254 -> Step 7 (Largest) = #A5C4E3
  */
 const BLUE_RAMP = [
-  { fill: '#0B2545', text: '#FFFFFF' },
-  { fill: '#12396A', text: '#FFFFFF' },
-  { fill: '#1B5294', text: '#FFFFFF' },
-  { fill: '#2563EB', text: '#FFFFFF' },
-  { fill: '#3B82F6', text: '#FFFFFF' },
-  { fill: '#60A5FA', text: '#0B2545' },
-  { fill: '#93C5FD', text: '#0B2545' },
+  { fill: '#123254', text: '#FFFFFF' },
+  { fill: '#1D4670', text: '#FFFFFF' },
+  { fill: '#2B6097', text: '#FFFFFF' },
+  { fill: '#3B72AA', text: '#FFFFFF' },
+  { fill: '#5287BC', text: '#FFFFFF' },
+  { fill: '#7BA6D1', text: '#0F172A' },
+  { fill: '#A5C4E3', text: '#0F172A' },
 ] as const;
 
-const CATEGORY_RAMP_INDICES = [0, 1, 2, 3, 5] as const;
+const CATEGORY_RAMP_INDICES = [0, 1, 2, 3, 4] as const;
 
 function getBlueStep(index: number, totalItems: number) {
   if (totalItems <= 1) return BLUE_RAMP[0];
@@ -892,7 +892,7 @@ export function StatsCharts({ stats, programs, emptySlot }: StatsChartsProps) {
                             alignItems: 'center',
                             justifyContent: 'center',
                             color: '#FFFFFF',
-                            textShadow: '0 1px 2px rgba(11, 37, 69, 0.35)',
+                            textShadow: '0 1px 2px rgba(18, 50, 84, 0.35)',
                             fontSize: '0.75rem',
                             fontWeight: 700,
                             lineHeight: 1,

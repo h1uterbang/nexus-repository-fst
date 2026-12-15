@@ -11,9 +11,20 @@ import { call } from '@/lib/api';
 import {
   AppError,
   type DocumentCategory,
+  type DocumentRatingSummary,
+  type DocumentReview,
   type DocumentRow,
   type DocumentStatus,
+  type StudyProgram,
 } from '@/types';
+
+export interface DocumentDetailBundle {
+  doc: DocumentRow | null;
+  programs: StudyProgram[];
+  reviews: DocumentReview[];
+  summary: DocumentRatingSummary | null;
+  bookmarked: boolean;
+}
 import { storageService } from './storageService';
 
 export interface SaveDocumentInput {
@@ -50,6 +61,13 @@ function sanitizeDocumentInput(input: SaveDocumentInput): SaveDocumentInput {
 export const documentService = {
   async getDocument(id: string): Promise<DocumentRow | null> {
     return call('getDocument', { id });
+  },
+
+  async getDocumentDetail(
+    id: string,
+    recordAccess = true,
+  ): Promise<DocumentDetailBundle> {
+    return call('getDocumentDetail', { id, recordAccess });
   },
 
   async listMySubmissions(userId: string): Promise<DocumentRow[]> {

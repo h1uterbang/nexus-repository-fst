@@ -46,7 +46,7 @@
   font-weight: 700;
   line-height: var(--leading-tight);
   letter-spacing: -0.02em;
-  color: var(--color-navy-950, #0B2545);
+  color: var(--color-navy-950, #2B6097);
 }
 
 .description {

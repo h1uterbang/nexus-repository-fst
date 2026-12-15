@@ -8,10 +8,23 @@ export const MAX_REJECTION_REASON_LENGTH = 500;
 export const MAX_PDF_BYTES = 20 * 1024 * 1024; // 20 MB
 
 const CONTROL_CHARS_RE = /[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g;
+const SCRIPT_TAG_RE = /<script\b[^>]*>[\s\S]*?<\/script>/gi;
+const HTML_TAG_RE = /<[^>]*>/g;
+const UNSAFE_URI_SCHEME_RE = /(?:javascript|vbscript|data\s*:\s*text\/html)\s*:/gi;
 const SAFE_UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
+export function escapeRegExp(value: string): string {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
 export function sanitizeText(value: string, maxLength: number): string {
-  return value.replace(CONTROL_CHARS_RE, '').trim().slice(0, maxLength);
+  return value
+    .replace(CONTROL_CHARS_RE, '')
+    .replace(SCRIPT_TAG_RE, '')
+    .replace(HTML_TAG_RE, '')
+    .replace(UNSAFE_URI_SCHEME_RE, '')
+    .trim()
+    .slice(0, maxLength);
 }
 
 export function sanitizeAuthors(authors: string[]): string[] {
@@ -44,6 +57,23 @@ export function isValidPdfMagicBytes(bytes: Uint8Array): boolean {
     bytes[3] === 0x46 && // F
     bytes[4] === 0x2d    // -
   );
+}
+
+export function sanitizePdfFilename(rawFilename: string, fallback = 'document.pdf'): string {
+  const cleaned = rawFilename
+    .replace(/\0/g, '')
+    .replace(CONTROL_CHARS_RE, '')
+    .split(/[/\\]/)
+    .pop() ?? '';
+
+  const base = cleaned
+    .replace(/\.pdf$/i, '')
+    .replace(/\.{2,}/g, '.')
+    .replace(/[^a-zA-Z0-9._-]+/g, '-')
+    .replace(/^[.-]+|[.-]+$/g, '')
+    .slice(0, 116);
+
+  return base ? `${base}.pdf` : fallback;
 }
 
 export function buildSubmissionPdfPath(userId: string, docId: string): string {

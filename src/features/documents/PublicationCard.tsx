@@ -61,7 +61,7 @@ export const PublicationCard = React.memo(function PublicationCard({
             titleHeading === 'h2' ? 'doc-card-title doc-card-title-lg' : 'doc-card-title'
           }
         >
-          <Link href={`/documents/${doc.id}`} prefetch={false} className="doc-card-title-link">
+          <Link href={`/documents/${doc.id}`} prefetch={true} className="doc-card-title-link">
             {doc.title}
           </Link>
         </TitleTag>

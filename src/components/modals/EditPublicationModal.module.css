@@ -209,7 +209,7 @@
 .textarea:focus {
   outline: none;
   border-color: var(--color-royal-avatar);
-  box-shadow: 0 0 0 3px rgba(21, 81, 142, 0.12);
+  box-shadow: 0 0 0 3px rgba(43, 96, 151, 0.14);
 }
 
 .currentFileMeta {

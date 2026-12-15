@@ -8,6 +8,7 @@ import {
   AnimateIcon,
   Download,
   ExternalLink,
+  FileText,
   Lock,
   Star,
   Trash2,
@@ -30,10 +31,8 @@ import {
 } from '@/components/ui';
 import { useAuth } from '@/features/auth';
 import { bookmarkService } from '@/features/bookmarks/bookmarkService';
-import { catalogService } from '@/features/catalog/catalogService';
 import { documentService } from '@/features/documents/documentService';
 import { storageService } from '@/features/documents/storageService';
-import { historyService } from '@/features/history/historyService';
 import { reviewService } from '@/features/reviews/reviewService';
 import { isMockUiEnabled, type SupportedLang } from '@/lib/constants';
 import { subscribeMockState } from '@/lib/mock/store';
@@ -51,13 +50,13 @@ export default function DocumentDetailPage() {
   const params = useParams<{ id: string }>();
   const router = useRouter();
   const docId = params?.id ?? '';
-  const { session, user, profile, isAdmin, loading: authLoading } = useAuth();
+  const { session, user, profile, isAdmin } = useAuth();
   const { showToast } = useToast();
   const lang = (i18n.language?.slice(0, 2) || 'id') as SupportedLang;
 
   const [doc, setDoc] = React.useState<DocumentRow | null>(null);
   const [programs, setPrograms] = React.useState<StudyProgram[]>([]);
-  const [previewUrl, setPreviewUrl] = React.useState<string | null>(null);
+  const [showPdfPreview, setShowPdfPreview] = React.useState(false);
   const [bookmarked, setBookmarked] = React.useState(false);
   const [reviews, setReviews] = React.useState<DocumentReview[]>([]);
   const [summary, setSummary] = React.useState<DocumentRatingSummary | null>(null);
@@ -73,45 +72,36 @@ export default function DocumentDetailPage() {
 
   const loginRedirectUrl = `/login?next=${encodeURIComponent(`/documents/${docId}`)}`;
 
+  React.useEffect(() => {
+    setShowPdfPreview(false);
+  }, [docId]);
+
+  const previewUrl = React.useMemo(() => {
+    if (!doc || !session) return null;
+    return `/api/pdf?id=${encodeURIComponent(doc.pdf_path)}`;
+  }, [doc, session]);
+
   const loadAll = React.useCallback(async () => {
-    if (!docId || authLoading) return;
+    if (!docId) return;
     setLoading(true);
     setError(false);
     try {
-      const foundDoc = await documentService.getDocument(docId);
-      const published = foundDoc?.status === 'published';
-      const [progs, revs, sum] = await Promise.all([
-        catalogService.listStudyPrograms(),
-        published ? reviewService.listReviews(docId) : [],
-        published ? reviewService.getSummary(docId) : null,
-      ]);
-
-      setDoc(foundDoc);
-      setPrograms(progs);
-      setReviews(revs);
-      setSummary(sum);
-
-      if (foundDoc && user?.id) {
-        const [isBm, signed] = await Promise.all([
-          published ? bookmarkService.isBookmarked(user.id, docId) : false,
-          storageService.getPreviewUrl(foundDoc.pdf_path, foundDoc.title),
-        ]);
-        setBookmarked(isBm);
-        setPreviewUrl(signed);
-        if (published && hasRecordedAccessRef.current !== user.id + foundDoc.id) {
-          hasRecordedAccessRef.current = user.id + foundDoc.id;
-          historyService.recordAccess(user.id, foundDoc.id);
-        }
-      } else {
-        setBookmarked(false);
-        setPreviewUrl(null);
+      const shouldRecordAccess = hasRecordedAccessRef.current !== docId;
+      const bundle = await documentService.getDocumentDetail(docId, shouldRecordAccess);
+      if (bundle.doc) {
+        hasRecordedAccessRef.current = docId;
       }
+      setDoc(bundle.doc);
+      setPrograms(bundle.programs);
+      setReviews(bundle.reviews);
+      setSummary(bundle.summary);
+      setBookmarked(bundle.bookmarked);
     } catch {
       setError(true);
     } finally {
       setLoading(false);
     }
-  }, [docId, user?.id, authLoading]);
+  }, [docId]);
 
   React.useEffect(() => {
     void loadAll();
@@ -386,12 +376,39 @@ export default function DocumentDetailPage() {
                     }
                   />
                 ) : previewUrl ? (
-                  <iframe
-                    title={doc.title}
-                    src={previewUrl}
-                    loading="lazy"
-                    className={styles.pdfFrame}
-                  />
+                  showPdfPreview ? (
+                    <iframe
+                      title={doc.title}
+                      src={previewUrl}
+                      loading="lazy"
+                      className={styles.pdfFrame}
+                    />
+                  ) : (
+                    <div className={styles.pdfOnDemandBox}>
+                      <FileText size={28} className={styles.pdfOnDemandIcon} aria-hidden="true" />
+                      <p className={styles.pdfOnDemandHint}>{t('documents.previewOnDemandHint')}</p>
+                      <div className={styles.pdfOnDemandActions}>
+                        <AnimatedButton
+                          type="button"
+                          variant="primary"
+                          className={styles.primaryBtn}
+                          onClick={() => setShowPdfPreview(true)}
+                        >
+                          <FileText size={16} aria-hidden="true" />
+                          <span>{t('documents.readFullPdf')}</span>
+                        </AnimatedButton>
+                        <a
+                          href={previewUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className={styles.pdfOpenNewTabBtn}
+                        >
+                          <ExternalLink size={16} aria-hidden="true" />
+                          <span>{t('documents.openNewTab')}</span>
+                        </a>
+                      </div>
+                    </div>
+                  )
                 ) : (
                   <p className={styles.abstractText}>{t('documents.previewFallback')}</p>
                 )}

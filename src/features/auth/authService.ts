@@ -38,9 +38,8 @@ export function mapAuthError(error: unknown): AppError {
 export const authService = {
   async signUp({ fullName, email, password, mockRole = 'user' }: SignUpInput) {
     const result = await call<{
-      session: { user: { id: string; email: string } };
+      session: { user: { id: string; email: string } } | null;
     }>('signUp', { email, password, fullName });
-    window.dispatchEvent(new CustomEvent('login', { detail: result }));
     return result;
   },
 

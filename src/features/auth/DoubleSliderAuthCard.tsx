@@ -7,7 +7,7 @@ import { useTranslation } from 'react-i18next';
 import { ChevronRight, Eye, EyeOff, GoogleIcon, Loader2 } from '@/components/animate-ui/icons';
 import { z } from 'zod';
 import LiquidChrome from '@/components/LiquidChrome';
-import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui';
+import { Tooltip, TooltipContent, TooltipTrigger, useToast } from '@/components/ui';
 import { type SupportedLang } from '@/lib/constants';
 import { applyAppLanguage } from '@/lib/i18n';
 import { AppError } from '@/types';
@@ -80,6 +80,7 @@ export function DoubleSliderAuthCard({ initialMode = 'login' }: DoubleSliderAuth
   const router = useRouter();
   const searchParams = useSearchParams();
   const { session } = useAuth();
+  const { showToast } = useToast();
 
   const [mode, setMode] = React.useState<'login' | 'register'>(initialMode);
   const [mobileStep, setMobileStep] = React.useState<'welcome' | 'form'>(
@@ -114,6 +115,7 @@ export function DoubleSliderAuthCard({ initialMode = 'login' }: DoubleSliderAuth
   }>({});
   const [regErrorCode, setRegErrorCode] = React.useState<string | null>(null);
   const [checkEmailNotice, setCheckEmailNotice] = React.useState(false);
+  const [registerSuccessNotice, setRegisterSuccessNotice] = React.useState(false);
   const [regSubmitting, setRegSubmitting] = React.useState(false);
 
   // Google OAuth state
@@ -145,6 +147,9 @@ export function DoubleSliderAuthCard({ initialMode = 'login' }: DoubleSliderAuth
     setMode(nextMode);
     setLoginErrorCode(null);
     setRegErrorCode(null);
+    if (nextMode === 'register') {
+      setRegisterSuccessNotice(false);
+    }
     setForgotPasswordOpen(false);
     if (typeof window !== 'undefined') {
       const suffix = nextParam ? `?next=${encodeURIComponent(nextParam)}` : '';
@@ -182,6 +187,7 @@ export function DoubleSliderAuthCard({ initialMode = 'login' }: DoubleSliderAuth
     setLoginErrorCode(null);
     setLoginFieldErrors({});
     setForgotPasswordOpen(false);
+    setRegisterSuccessNotice(false);
 
     const parsed = loginSchema.safeParse({ email: loginEmail, password: loginPassword });
     if (!parsed.success) {
@@ -244,7 +250,15 @@ export function DoubleSliderAuthCard({ initialMode = 'login' }: DoubleSliderAuth
       if (result.session) {
         router.replace(nextUrl);
       } else {
-        setCheckEmailNotice(true);
+        showToast('auth.accountCreated', 'success');
+        setFullName('');
+        setRegEmail('');
+        setRegPassword('');
+        setLoginEmail(parsed.data.email);
+        setLoginPassword('');
+        setRegisterSuccessNotice(true);
+        setMobileStep('form');
+        switchMode('login');
       }
     } catch (err) {
       setRegErrorCode(err instanceof AppError ? err.code : 'auth.errors.unknown');
@@ -263,7 +277,7 @@ export function DoubleSliderAuthCard({ initialMode = 'login' }: DoubleSliderAuth
         {isMobileViewport === true && (
           <LiquidChrome
             amplitude={0.3}
-            color="#0284c7"
+            color="#2B6097"
             detail={4}
             interactive={true}
             maxDevicePixelRatio={1.25}
@@ -340,6 +354,12 @@ export function DoubleSliderAuthCard({ initialMode = 'login' }: DoubleSliderAuth
                 <h1 className={styles.formTitle}>{t('auth.loginPanelTitle')}</h1>
                 <p className={styles.formSubtitle}>{t('auth.loginPanelSubtitle')}</p>
               </div>
+
+              {registerSuccessNotice && (
+                <p className={styles.alertSuccess} role="status">
+                  {t('auth.accountCreated')}
+                </p>
+              )}
 
               <form onSubmit={handleLoginSubmit} noValidate className={styles.form}>
                 <div className={styles.fieldGroup}>
@@ -642,7 +662,7 @@ export function DoubleSliderAuthCard({ initialMode = 'login' }: DoubleSliderAuth
             {isMobileViewport === false && (
               <LiquidChrome
                 amplitude={0.3}
-                color="#0284c7"
+                color="#2B6097"
                 detail={4}
                 interactive={true}
                 maxDevicePixelRatio={1.25}

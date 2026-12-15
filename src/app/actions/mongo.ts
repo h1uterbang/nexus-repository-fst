@@ -1,11 +1,22 @@
 'use server';
 import { database, current, digest } from '@/lib/server/db';
-import { cookies } from 'next/headers';
+import { checkRateLimit, getClientIp } from '@/lib/server/rateLimit';
+import { cookies, headers } from 'next/headers';
 import { randomUUID, randomBytes, scrypt, timingSafeEqual } from 'node:crypto';
 import { promisify } from 'node:util';
 import { GridFSBucket, ObjectId, Document, MongoServerError } from 'mongodb';
 import { z } from 'zod';
 import { CATEGORIES } from '@/lib/constants';
+import {
+  escapeRegExp,
+  MAX_ABSTRACT_LENGTH,
+  MAX_AUTHOR_LENGTH,
+  MAX_REJECTION_REASON_LENGTH,
+  MAX_TITLE_LENGTH,
+  sanitizeAuthors,
+  sanitizeKeywords,
+  sanitizeText,
+} from '@/lib/security';
 import { revalidateRepositoryCache } from './revalidate';
 import { AppError } from '@/types';
 
@@ -21,12 +32,14 @@ const fields = z.object({
   year: z.number().int().min(1000).max(9999).nullable(),
   pdf_path: z.string().regex(/^[a-f0-9]{24}$/),
 });
-const multiValue = z.union([z.string(), z.array(z.string())]).optional();
+const multiValue = z
+  .union([z.string().max(200), z.array(z.string().max(100)).max(50)])
+  .optional();
 const filters = z.object({
   program: multiValue,
   category: multiValue,
   year: z.number().int().nullish(),
-  q: z.string().max(300).optional(),
+  q: z.string().max(120).optional(),
   page: z.number().int().positive().max(1000000).optional(),
   pageSize: z.number().int().positive().max(500).optional(),
 });
@@ -96,11 +109,9 @@ async function dispatch(op: string, a: Record<string, unknown>) {
     else if (categoryList.length > 1) match.category = { $in: categoryList };
     if (f.year) match.year = f.year;
     if (op === 'searchDocuments') {
-      if (f.q?.trim()) {
-        const regex = new RegExp(
-          f.q.trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&'),
-          'i',
-        );
+      const safeQuery = f.q ? sanitizeText(String(f.q), 120) : '';
+      if (safeQuery) {
+        const regex = new RegExp(escapeRegExp(safeQuery), 'i');
         match.$or = ['title', 'keywords', 'authors', 'abstract'].map((key) => ({
           [key]: regex,
         }));
@@ -158,22 +169,45 @@ async function dispatch(op: string, a: Record<string, unknown>) {
       .parse(a.email)
       .toLowerCase(),
       password = z.string().min(6).max(256).parse(a.password);
+    const clientIp = getClientIp(await headers());
+    const rateKey =
+      op === 'signUp'
+        ? `signup:${clientIp}`
+        : `signin:${clientIp}:${email}`;
+    const rate = checkRateLimit(
+      rateKey,
+      op === 'signUp' ? 5 : 10,
+      15 * 60 * 1000,
+    );
+    if (!rate.allowed) throw new AppError('common.retry');
+
     let u: Document | null = await users.findOne({ email });
     const salt = u?.salt ?? randomBytes(16).toString('hex');
     const key = (await promisify(scrypt)(password, salt, 64)) as Buffer;
     if (op === 'signUp') {
+      if (
+        'role' in a ||
+        'isAdmin' in a ||
+        'is_admin' in a ||
+        'permissions' in a
+      ) {
+        throw new AppError('common.retry');
+      }
       if (u) throw new AppError('auth.errors.emailTaken');
+      const fullName = sanitizeText(text.parse(a.fullName), MAX_AUTHOR_LENGTH);
+      if (!fullName) throw new AppError('common.retry');
       u = {
         id: randomUUID(),
         email,
         salt,
         hash: key.toString('hex'),
-        full_name: text.parse(a.fullName),
+        full_name: fullName,
         role: 'user',
         created_at: now,
         updated_at: now,
       };
       await users.insertOne(u);
+      return identity(null);
     } else if (!u || !timingSafeEqual(key, Buffer.from(u.hash, 'hex')))
       throw new AppError('auth.errors.invalidCredentials');
     const token = randomBytes(32).toString('hex'),
@@ -207,6 +241,86 @@ async function dispatch(op: string, a: Record<string, unknown>) {
       (admin || doc.status === 'published' || (u && doc.uploaded_by === u.id))
       ? doc
       : null;
+  }
+  if (op === 'getDocumentDetail') {
+    const id = uuid.parse(a.id);
+    const [doc, programs] = await Promise.all([
+      docs.findOne({ id }, { projection }),
+      db
+        .collection('study_programs')
+        .find({}, { projection })
+        .sort({ sort_order: 1 })
+        .toArray(),
+    ]);
+    const visible =
+      doc &&
+      (admin || doc.status === 'published' || (u && doc.uploaded_by === u.id))
+        ? doc
+        : null;
+    if (!visible) {
+      return {
+        doc: null,
+        programs,
+        reviews: [],
+        summary: null,
+        bookmarked: false,
+      };
+    }
+    const published = visible.status === 'published';
+    const [docReviews, summary, bookmarked] = await Promise.all([
+      published
+        ? reviews
+            .find({ document_id: id }, { projection })
+            .sort({ updated_at: -1 })
+            .toArray()
+        : Promise.resolve([]),
+      published
+        ? reviews
+            .aggregate([
+              { $match: { document_id: id } },
+              {
+                $group: {
+                  _id: null,
+                  avg_rating: { $avg: '$rating' },
+                  review_count: { $sum: 1 },
+                },
+              },
+              {
+                $project: {
+                  _id: 0,
+                  document_id: { $literal: id },
+                  avg_rating: 1,
+                  review_count: 1,
+                },
+              },
+            ])
+            .toArray()
+            .then((rows) => rows[0] ?? null)
+        : Promise.resolve(null),
+      published && u
+        ? db
+            .collection('bookmarks')
+            .findOne({ user_id: u.id, document_id: id })
+            .then(Boolean)
+        : Promise.resolve(false),
+    ]);
+    if (published && u && a.recordAccess) {
+      void db
+        .collection('history')
+        .updateOne(
+          { user_id: u.id, document_id: id },
+          { $set: { accessed_at: now } },
+          { upsert: true },
+        )
+        .catch(() => {});
+    }
+    return {
+      doc: visible,
+      programs,
+      reviews: docReviews,
+      summary,
+      bookmarked,
+    };
   }
   if (op === 'listReviews' || op === 'getSummary') {
     const document_id = uuid.parse(a.docId);
@@ -289,7 +403,18 @@ async function dispatch(op: string, a: Record<string, unknown>) {
         );
       } else {
         const input = z.record(z.unknown()).parse(a.input);
-        const data = fields.parse({ ...old, ...input });
+        const parsed = fields.parse({ ...old, ...input });
+        const cleanTitle = sanitizeText(parsed.title, MAX_TITLE_LENGTH);
+        if (!cleanTitle) throw new AppError('common.retry');
+        const data = {
+          ...parsed,
+          title: cleanTitle,
+          abstract: parsed.abstract
+            ? sanitizeText(parsed.abstract, MAX_ABSTRACT_LENGTH) || null
+            : null,
+          authors: sanitizeAuthors(parsed.authors),
+          keywords: sanitizeKeywords(parsed.keywords),
+        };
         const status =
           create || !admin
             ? 'pending'
@@ -306,7 +431,10 @@ async function dispatch(op: string, a: Record<string, unknown>) {
           verified_at: unchanged ? old?.verified_at : verified ? now : null,
           rejection_reason:
             status === 'rejected'
-              ? text.parse(input.rejection_reason ?? old?.rejection_reason)
+              ? sanitizeText(
+                  text.parse(input.rejection_reason ?? old?.rejection_reason),
+                  MAX_REJECTION_REASON_LENGTH,
+                )
               : null,
         };
         if (data.pdf_path !== old?.pdf_path) {
@@ -422,7 +550,11 @@ async function dispatch(op: string, a: Record<string, unknown>) {
             updated_at: now,
             reviewer_name: u.full_name,
             rating: z.number().int().min(1).max(5).parse(a.rating),
-            comment: z.string().trim().max(5000).parse(a.comment) || null,
+            comment:
+              sanitizeText(
+                z.string().trim().max(5000).parse(a.comment ?? ''),
+                5000,
+              ) || null,
           },
         },
         { upsert: true },

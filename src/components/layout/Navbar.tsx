@@ -308,9 +308,9 @@ export function Navbar() {
                   text={t('app.name')}
                   duration={2.8}
                   wave={false}
-                  color={surface === 'light' ? 'var(--color-gray-900)' : 'var(--color-white)'}
+                  color={surface === 'light' ? 'var(--color-primary)' : 'var(--color-white)'}
                   shimmeringColor={
-                    surface === 'light' ? 'var(--color-sky-600)' : 'var(--color-gold-400)'
+                    surface === 'light' ? 'var(--color-primary-hover)' : 'var(--color-gold-400)'
                   }
                 />
               )}
@@ -491,8 +491,8 @@ export function Navbar() {
                 text={t('app.name')}
                 duration={2.8}
                 wave={false}
-                color="var(--color-navy-950)"
-                shimmeringColor="var(--color-sky-600)"
+                color="var(--color-primary)"
+                shimmeringColor="var(--color-primary-hover)"
               />
             )}
           </Link>

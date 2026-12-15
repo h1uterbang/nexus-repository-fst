@@ -322,7 +322,7 @@ const link = (gl: WebGL2RenderingContext, fragmentSource: string) => {
 };
 
 export default function LiquidChrome({
-  color = '#0284c7',
+  color = '#2B6097',
   speed = 0.1,
   amplitude = 0.3,
   frequencyX = 3,
@@ -734,7 +734,7 @@ export default function LiquidChrome({
         lowTierDevice
           ? {
               background:
-                'radial-gradient(120% 90% at 20% 20%, rgba(2, 132, 199, 0.42) 0%, rgba(11, 37, 69, 0.92) 48%, #071930 100%), linear-gradient(135deg, #071930 0%, #0B2545 55%, #0284c7 100%)',
+                'radial-gradient(120% 90% at 20% 20%, rgba(43, 96, 151, 0.48) 0%, rgba(21, 57, 94, 0.92) 48%, #123254 100%), linear-gradient(135deg, #123254 0%, #15395E 55%, #2B6097 100%)',
               ...style,
             }
           : style
