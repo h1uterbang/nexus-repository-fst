@@ -21,8 +21,15 @@ const bricolageGrotesque = Bricolage_Grotesque({
 });
 
 export const metadata: Metadata = {
-  title: 'Repositori FST — UIN Syarif Hidayatullah Jakarta',
+  title: {
+    default: 'Repositori FST - UIN Jakarta',
+    template: '%s - Repositori FST',
+  },
   description: 'Repositori Digital Fakultas Sains dan Teknologi UIN Syarif Hidayatullah Jakarta',
+  icons: {
+    icon: '/images/logo-uin.png',
+    apple: '/images/logo-uin.png',
+  },
 };
 
 export default async function RootLayout({

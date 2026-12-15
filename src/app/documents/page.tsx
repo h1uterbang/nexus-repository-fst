@@ -1,4 +1,9 @@
+import type { Metadata } from 'next';
 import React from 'react';
+
+export const metadata: Metadata = {
+  title: 'Publikasi',
+};
 import { Skeleton } from '@/components/ui';
 import { CatalogClient } from '@/features/catalog/CatalogClient';
 import { CATEGORIES } from '@/lib/constants';

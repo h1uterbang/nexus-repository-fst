@@ -31,10 +31,12 @@ export function applyAppLanguage(i18nInstance: I18nInstance, lang: SupportedLang
     window.localStorage.setItem(LANG_STORAGE_KEY, lang);
     document.cookie = `${LANG_STORAGE_KEY}=${lang}; path=/; max-age=31536000; SameSite=Lax`;
     document.documentElement.lang = lang;
-    document.title =
-      lang === 'en'
-        ? 'FST Repository — UIN Syarif Hidayatullah Jakarta'
-        : 'Repositori FST — UIN Syarif Hidayatullah Jakarta';
+    if (window.location.pathname === '/') {
+      document.title =
+        lang === 'en'
+          ? 'FST Repository - UIN Jakarta'
+          : 'Repositori FST - UIN Jakarta';
+    }
   }
 }
 

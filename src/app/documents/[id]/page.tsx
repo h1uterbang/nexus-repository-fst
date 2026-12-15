@@ -79,6 +79,11 @@ export default function DocumentDetailPage() {
   }, [docId]);
 
   React.useEffect(() => {
+    if (!doc?.title) return;
+    document.title = `${doc.title} - Repositori FST`;
+  }, [doc?.title]);
+
+  React.useEffect(() => {
     if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return;
     const mq = window.matchMedia('(max-width: 767px)');
     const sync = () => setIsMobileViewport(mq.matches);

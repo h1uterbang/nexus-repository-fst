@@ -1,4 +1,9 @@
+import type { Metadata } from 'next';
 import React from 'react';
+
+export const metadata: Metadata = {
+  title: 'Metrik',
+};
 import { DashboardClient } from '@/features/dashboard/DashboardClient';
 import {
   getCachedDashboardStats,
