@@ -10,27 +10,35 @@ import type { DocumentRow } from '@/types';
 export interface PublicationCardProps {
   doc: DocumentRow;
   programLabel: string;
-  isBookmarked: boolean;
-  onToggleBookmark: (docId: string) => void;
+  isBookmarked?: boolean;
+  onToggleBookmark?: (docId: string) => void;
   onDownload: (doc: DocumentRow) => void;
   titleHeading?: 'h2' | 'h3';
   abstractLines?: 2 | 3;
+  topRightAction?: React.ReactNode;
+  footerRight?: React.ReactNode;
+  extraBody?: React.ReactNode;
+  className?: string;
 }
 
 export const PublicationCard = React.memo(function PublicationCard({
   doc,
   programLabel,
-  isBookmarked,
+  isBookmarked = false,
   onToggleBookmark,
   onDownload,
   titleHeading = 'h3',
   abstractLines = 2,
+  topRightAction,
+  footerRight,
+  extraBody,
+  className,
 }: PublicationCardProps) {
   const { t } = useTranslation();
   const TitleTag = titleHeading;
 
   return (
-    <Card className="doc-card">
+    <Card className={className ? `doc-card ${className}` : 'doc-card'}>
       <div className="doc-card-body">
         <div className="doc-card-top">
           <div className="doc-card-meta">
@@ -49,11 +57,14 @@ export const PublicationCard = React.memo(function PublicationCard({
             )}
           </div>
 
-          <BookmarkButton
-            isBookmarked={isBookmarked}
-            label={isBookmarked ? t('bookmarks.removeTooltip') : t('bookmarks.add')}
-            onClick={() => onToggleBookmark(doc.id)}
-          />
+          {topRightAction ??
+            (onToggleBookmark ? (
+              <BookmarkButton
+                isBookmarked={isBookmarked}
+                label={isBookmarked ? t('bookmarks.removeTooltip') : t('bookmarks.add')}
+                onClick={() => onToggleBookmark(doc.id)}
+              />
+            ) : null)}
         </div>
 
         <TitleTag
@@ -79,6 +90,8 @@ export const PublicationCard = React.memo(function PublicationCard({
             {doc.abstract}
           </p>
         )}
+
+        {extraBody}
       </div>
 
       <div className="doc-card-actions">
@@ -92,6 +105,7 @@ export const PublicationCard = React.memo(function PublicationCard({
             <span>{t('documents.downloadPdf')}</span>
           </button>
         </AnimateIcon>
+        {footerRight}
       </div>
     </Card>
   );

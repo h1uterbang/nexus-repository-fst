@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import { cookies } from 'next/headers';
-import { Bricolage_Grotesque, Instrument_Serif, Inter } from 'next/font/google';
+import { Bricolage_Grotesque, Inter } from 'next/font/google';
 import '@/styles/tokens.css';
 import '@/styles/base.css';
 import { Providers } from '@/components/layout';
@@ -17,14 +17,6 @@ const bricolageGrotesque = Bricolage_Grotesque({
   subsets: ['latin'],
   weight: ['500', '600', '700', '800'],
   variable: '--font-display',
-  display: 'swap',
-});
-
-const instrumentSerif = Instrument_Serif({
-  subsets: ['latin'],
-  weight: '400',
-  style: ['normal', 'italic'],
-  variable: '--font-serif-editorial',
   display: 'swap',
 });
 
@@ -48,7 +40,7 @@ export default async function RootLayout({
   return (
     <html
       lang={initialLang}
-      className={`${inter.variable} ${bricolageGrotesque.variable} ${instrumentSerif.variable}`}
+      className={`${inter.variable} ${bricolageGrotesque.variable}`}
       suppressHydrationWarning
     >
       <body>

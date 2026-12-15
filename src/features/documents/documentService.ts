@@ -25,6 +25,17 @@ export interface DocumentDetailBundle {
   summary: DocumentRatingSummary | null;
   bookmarked: boolean;
 }
+
+export interface MyCollectionBundle {
+  submissions: DocumentRow[];
+  bookmarks: Array<{ created_at: string; document: DocumentRow }>;
+  programs: StudyProgram[];
+}
+
+export interface AdminModerationBundle {
+  docs: DocumentRow[];
+  programs: StudyProgram[];
+}
 import { storageService } from './storageService';
 
 export interface SaveDocumentInput {
@@ -44,6 +55,7 @@ export interface SaveDocumentInput {
 
 export interface CreateDocumentOptions {
   isAdmin?: boolean;
+  onStageChange?: (stage: 'uploading' | 'saving') => void;
 }
 
 function sanitizeDocumentInput(input: SaveDocumentInput): SaveDocumentInput {
@@ -74,8 +86,16 @@ export const documentService = {
     return call('listMySubmissions', {});
   },
 
+  async getMyCollectionBundle(): Promise<MyCollectionBundle> {
+    return call('getMyCollectionBundle', {});
+  },
+
   async listAdminDocuments(): Promise<DocumentRow[]> {
     return call('listAdminDocuments', {});
+  },
+
+  async getAdminModerationBundle(): Promise<AdminModerationBundle> {
+    return call('getAdminModerationBundle', {});
   },
 
   async createDocument(
@@ -88,10 +108,14 @@ export const documentService = {
     const sanitized = sanitizeDocumentInput(input);
     // Every newly uploaded document must enter the Admin verification queue as 'pending'
     const enforcedStatus: DocumentStatus = 'pending';
+    if (file) {
+      options?.onStageChange?.('uploading');
+    }
     const pdfPath = file
       ? await storageService.uploadPdf(id, file, uploadedBy)
       : buildSubmissionPdfPath(uploadedBy, id);
 
+    options?.onStageChange?.('saving');
     const payload: SaveDocumentInput = {
       ...sanitized,
       status: enforcedStatus,

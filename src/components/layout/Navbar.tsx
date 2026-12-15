@@ -21,14 +21,7 @@ import {
 } from '@/components/animate-ui/icons';
 import { useAuth } from '@/features/auth';
 import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
+  ConfirmDialog,
   Tooltip,
   TooltipContent,
   TooltipTrigger,
@@ -47,6 +40,7 @@ export function Navbar() {
   const [menuOpen, setMenuOpen] = React.useState(false);
   const [accountOpen, setAccountOpen] = React.useState(false);
   const [logoutDialogOpen, setLogoutDialogOpen] = React.useState(false);
+  const [bookmarkPulse, setBookmarkPulse] = React.useState(false);
   const [pastHero, setPastHero] = React.useState(!isHome);
   const [scrolled, setScrolled] = React.useState(false);
   const [compact, setCompact] = React.useState(false);
@@ -57,6 +51,7 @@ export function Navbar() {
   const navBarRef = React.useRef<HTMLDivElement>(null);
   const accountWrapRef = React.useRef<HTMLDivElement>(null);
   const lastTriggerRef = React.useRef<HTMLButtonElement | null>(null);
+  const navSwipeStartRef = React.useRef<{ x: number; y: number; time: number } | null>(null);
 
   const heroCenterLinks = [
     { href: '/', label: t('nav.home'), aliases: ['/'] },
@@ -133,6 +128,20 @@ export function Navbar() {
     setMenuOpen(false);
     setAccountOpen(false);
   }, [pathname, isHome, isAuthRoute]);
+
+  React.useEffect(() => {
+    let timer: number | undefined;
+    const handlePulse = () => {
+      setBookmarkPulse(true);
+      if (timer) window.clearTimeout(timer);
+      timer = window.setTimeout(() => setBookmarkPulse(false), 900);
+    };
+    window.addEventListener('nexus:bookmark-pulse', handlePulse);
+    return () => {
+      window.removeEventListener('nexus:bookmark-pulse', handlePulse);
+      if (timer) window.clearTimeout(timer);
+    };
+  }, []);
 
   React.useEffect(() => {
     if (!accountOpen) return;
@@ -238,6 +247,28 @@ export function Navbar() {
     setMenuOpen(false);
   };
 
+  const handleNavTouchStart = (e: React.TouchEvent<HTMLDivElement>) => {
+    const touch = e.touches[0];
+    if (!touch) return;
+    navSwipeStartRef.current = { x: touch.clientX, y: touch.clientY, time: Date.now() };
+  };
+
+  const handleNavTouchEnd = (e: React.TouchEvent<HTMLDivElement>) => {
+    const start = navSwipeStartRef.current;
+    navSwipeStartRef.current = null;
+    if (!start) return;
+    const touch = e.changedTouches[0];
+    if (!touch) return;
+    const dx = touch.clientX - start.x;
+    const dy = touch.clientY - start.y;
+    const elapsed = Date.now() - start.time;
+    const isFlingUp = dy < -48 && Math.abs(dy) > Math.abs(dx) && elapsed < 500;
+    const isFlingRight = dx > 56 && Math.abs(dx) > Math.abs(dy) && elapsed < 500;
+    if (isFlingUp || isFlingRight) {
+      closeMenu();
+    }
+  };
+
   const requestLogout = () => {
     setMenuOpen(false);
     setAccountOpen(false);
@@ -324,11 +355,12 @@ export function Navbar() {
                   ? pathname === '/'
                   : pathname === alias || pathname.startsWith(`${alias}/`)
               );
+              const isCollectionPulse = bookmarkPulse && item.href === '/koleksi';
               return (
                 <Link
                   key={item.href}
                   href={item.href}
-                  className="hero-top-link"
+                  className={`hero-top-link${isCollectionPulse ? ' nav-bookmark-pulse' : ''}`}
                   aria-current={isActive ? 'page' : undefined}
                 >
                   {item.label}
@@ -453,6 +485,8 @@ export function Navbar() {
         inert={!menuOpen}
         className="morph-nav-shell"
         data-open={menuOpen ? 'true' : 'false'}
+        onTouchStart={handleNavTouchStart}
+        onTouchEnd={handleNavTouchEnd}
       >
         <div className="morph-nav-bar">
           <Link
@@ -662,23 +696,16 @@ export function Navbar() {
         </div>
       </div>
 
-      <AlertDialog open={logoutDialogOpen} onOpenChange={setLogoutDialogOpen}>
-        <AlertDialogContent from="top">
-          <AlertDialogHeader>
-            <AlertDialogTitle>{t('nav.logoutConfirmTitle')}</AlertDialogTitle>
-            <AlertDialogDescription>{t('nav.logoutConfirmDesc')}</AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>{t('common.cancel')}</AlertDialogCancel>
-            <AlertDialogAction
-              className="alert-action-destructive"
-              onClick={() => void handleConfirmLogout()}
-            >
-              {t('nav.logout')}
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+      <ConfirmDialog
+        open={logoutDialogOpen}
+        title={t('nav.logoutConfirmTitle')}
+        description={t('nav.logoutConfirmDesc')}
+        confirmLabel={t('nav.logout')}
+        cancelLabel={t('common.cancel')}
+        destructive
+        onConfirm={() => void handleConfirmLogout()}
+        onCancel={() => setLogoutDialogOpen(false)}
+      />
     </>
   );
 }

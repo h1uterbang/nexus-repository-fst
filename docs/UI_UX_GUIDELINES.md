@@ -372,8 +372,8 @@ Gunakan kelipatan **4px** sebagai unit dasar; nilai utama adalah kelipatan **8px
 
 ### Pasangan Font
 
-- Heading (serif atau display sans) dipasangkan dengan body (sans-serif bersih)
-- Maksimal **2 typeface** per proyek
+- Gunakan **satu keluarga font sans-serif utama yang terpadu** untuk seluruh heading dan teks body (`--font-display` / `--font-sans`: `Bricolage Grotesque` & `Inter`, atau `Plus Jakarta Sans` & `Inter`) dengan `font-style: normal` dan bobot konsisten (`semibold`/`bold` untuk heading, `normal`/`medium` untuk body).
+- **Dilarang** mencampur font serif atau italic (`--font-serif`, `<em>`, `font-style: italic`) pada kata aksen di judul maupun subjudul halaman; gunakan warna aksen (seperti UIN Gold atau UIN Blue) tanpa mengganti jenis huruf.
 - Muat dari bundel lokal atau penyedia font dengan `font-display: swap`
 - Pilih font yang mendukung seluruh karakter bahasa produk (termasuk tanda diakritik jika ada bahasa lain)
 
@@ -697,6 +697,10 @@ Lampiran ini **hanya berlaku** untuk proyek **Nexus Repository FST** dan diselar
 
 - **Isi kartu:** judul (tautan utama ke `/documents/[id]`), penulis, tahun, badge kategori (`Jurnal`, `Skripsi`, `Penelitian`, `Artikel`, `Laporan`), nama program studi (`name_id` / `name_en`), cuplikan abstrak (maks 3 baris).
 - **Aksi utama:** membuka halaman detail/preview lewat tautan judul.
+- **Aturan Tipografi Terpadu (Unified Sans-Serif Rule — Wajib):** Seluruh heading (`<h1>`–`<h3>`, hero title, header halaman dalam, dan judul modal) serta teks body wajib menggunakan keluarga font sans-serif utama yang seragam (`Bricolage Grotesque` / `Inter`) dengan `font-style: normal` dan bobot konsisten (`600`–`700`). Kata aksen pada judul hanya dibedakan melalui warna token (`--color-gold-accent` atau `--color-royal-600`), bukan dengan font serif atau gaya miring (`italic` / `<em>`).
+- **Aturan Mikrokopi Tombol & Proporsi Ikon (Button Clarity & Icon-Button Proportion Rule — Wajib):**
+  1. Tombol aksi berteks (`<Button>`, `<button>`, CTA link) di seluruh aplikasi—baik Bahasa Indonesia maupun Bahasa Inggris—wajib menyebutkan **kata kerja + objek** secara jelas dalam maksimal **2 kata** (contoh: *Download PDF / Unduh PDF*, *Copy Citation / Salin Sitasi*, *Preview PDF / Pratinjau PDF*, *Open PDF / Buka PDF*, *Browse Works / Jelajahi Karya*, *Submit Work / Kirim Karya*, *Create Account / Buat Akun*, *Save Changes / Simpan Perubahan*), serta menjaga teks tetap satu baris (`white-space: nowrap`) tanpa membungkus ke dua baris.
+  2. Kontrol utilitas ringkas di toolbar sempit (seperti tombol Filter bundar di sebelah kolom pencarian, ikon Bookmark, menu `⋮`, dan toggle kata sandi) wajib tetap **icon-only** dengan atribut `aria-label` dan `title` tooltip agar tidak mempersempit input di sebelahnya.
 - **Aksi sekunder pengguna:** tombol ikon Simpan ke favorit (`aria-pressed`) dan tombol ikon Unduh (maks 2 tombol ikon terlihat).
 - **Aksi admin:** Edit (`/admin/documents/[id]/edit`) dan Hapus/Arsipkan masuk menu overflow pada `/admin/documents` atau detail. Hapus selalu memakai dialog konfirmasi menyebut judul dokumen.
 - **Wrapping:** judul dan nama penulis yang panjang wrap; badge kategori dan prodi tidak memakai lebar tetap.

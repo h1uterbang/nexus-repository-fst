@@ -5,7 +5,7 @@ export default function MetrikLoading() {
   return (
     <div className={`container ${styles.page}`} aria-busy="true">
       <div className={styles.header}>
-        <Skeleton variant="line" height="2.5rem" width="16rem" />
+        <Skeleton variant="line" height="2.25rem" width="16rem" />
         <Skeleton variant="line" height="1rem" width="min(28rem, 90%)" />
       </div>
 
@@ -14,6 +14,16 @@ export default function MetrikLoading() {
         <Skeleton variant="line" height="1rem" width="4.5rem" />
         <Skeleton variant="line" height="1rem" width="6rem" />
         <Skeleton variant="line" height="1rem" width="4.5rem" />
+      </div>
+
+      <div className={styles.kpiGrid4}>
+        {Array.from({ length: 4 }).map((_, idx) => (
+          <div key={idx} className={styles.card}>
+            <Skeleton variant="line" height="0.875rem" width="60%" />
+            <Skeleton variant="line" height="1.875rem" width="45%" />
+            <Skeleton variant="line" height="0.75rem" width="75%" />
+          </div>
+        ))}
       </div>
 
       <div className={styles.chartsGrid}>
@@ -44,19 +54,6 @@ export default function MetrikLoading() {
               </div>
             ))}
           </div>
-        </div>
-      </div>
-
-      <div className={styles.card}>
-        <Skeleton variant="line" height="1.25rem" width="13rem" />
-        <div className={styles.barList}>
-          {Array.from({ length: 5 }).map((_, idx) => (
-            <div key={idx} className={styles.barRow}>
-              <Skeleton variant="line" height="0.875rem" width="100%" />
-              <Skeleton variant="pill" height="18px" width="100%" />
-              <Skeleton variant="line" height="0.875rem" width="24px" />
-            </div>
-          ))}
         </div>
       </div>
     </div>

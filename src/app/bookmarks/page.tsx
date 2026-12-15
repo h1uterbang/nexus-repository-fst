@@ -5,7 +5,8 @@ import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import { AnimatePresence, motion } from 'motion/react';
 import { useTranslation } from 'react-i18next';
-import { AnimateIcon, Download, Pencil } from '@/components/animate-ui/icons';
+import { MoreVertical } from 'lucide-react';
+import { Pencil, Trash2 } from '@/components/animate-ui/icons';
 import type { EditPublicationSavePayload } from '@/components/modals/EditPublicationModal';
 
 const EditPublicationModal = dynamic(
@@ -13,17 +14,8 @@ const EditPublicationModal = dynamic(
   { ssr: false }
 );
 import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
   Badge,
-  Button,
-  Card,
+  ConfirmDialog,
   EmptyState,
   ErrorState,
   Pagination,
@@ -35,9 +27,13 @@ import { bookmarkService } from '@/features/bookmarks/bookmarkService';
 import { catalogService } from '@/features/catalog/catalogService';
 import { documentService } from '@/features/documents/documentService';
 import { PublicationCard } from '@/features/documents/PublicationCard';
+import { PublicationCardSkeleton } from '@/features/documents/PublicationCardSkeleton';
 import { storageService } from '@/features/documents/storageService';
 import { useResponsivePageSize } from '@/hooks/useResponsivePageSize';
+import { useRubberBand } from '@/hooks/useRubberBand';
+import { useSlidingTabIndicator } from '@/hooks/useSlidingTabIndicator';
 import { isMockUiEnabled, type SupportedLang } from '@/lib/constants';
+import { getTriggerOrigin, type PopupOrigin } from '@/lib/motion/origin';
 import { subscribeMockState } from '@/lib/mock/store';
 import type { DocumentRow, StudyProgram } from '@/types';
 
@@ -64,20 +60,44 @@ export default function BookmarksPage() {
   const [removeDialogOpen, setRemoveDialogOpen] = React.useState(false);
   const [reviseTarget, setReviseTarget] = React.useState<DocumentRow | null>(null);
   const [revising, setRevising] = React.useState(false);
+  const [openMenuId, setOpenMenuId] = React.useState<string | null>(null);
+  const [deleteTarget, setDeleteTarget] = React.useState<DocumentRow | null>(null);
+  const [deleting, setDeleting] = React.useState(false);
+  const [dialogOrigin, setDialogOrigin] = React.useState<PopupOrigin | null>(null);
+  const tabsRef = React.useRef<HTMLDivElement>(null);
+  const tabIndicatorStyle = useSlidingTabIndicator(tabsRef, activeTab);
+  useRubberBand(tabsRef, 'x');
+
+  React.useEffect(() => {
+    if (!openMenuId) return;
+    const handlePointerDown = (e: PointerEvent) => {
+      const target = e.target as HTMLElement | null;
+      if (!target?.closest('.doc-card-menu-wrap')) {
+        setOpenMenuId(null);
+      }
+    };
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setOpenMenuId(null);
+      }
+    };
+    document.addEventListener('pointerdown', handlePointerDown);
+    window.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('pointerdown', handlePointerDown);
+      window.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [openMenuId]);
 
   const load = React.useCallback(async () => {
     if (!user?.id) return;
     setLoading(true);
     setError(false);
     try {
-      const [subs, marks, progs] = await Promise.all([
-        documentService.listMySubmissions(user.id),
-        bookmarkService.listMyBookmarks(user.id),
-        catalogService.listStudyPrograms(),
-      ]);
-      setSubmissions(subs);
-      setSavedItems(marks);
-      setPrograms(progs);
+      const bundle = await documentService.getMyCollectionBundle();
+      setSubmissions(bundle.submissions);
+      setSavedItems(bundle.bookmarks);
+      setPrograms(bundle.programs);
     } catch {
       setError(true);
     } finally {
@@ -191,6 +211,21 @@ export default function BookmarksPage() {
     }
   };
 
+  const handleConfirmDeleteSubmission = async () => {
+    if (!deleteTarget || deleting) return;
+    setDeleting(true);
+    try {
+      await documentService.deleteDocument(deleteTarget.id, deleteTarget.pdf_path);
+      setSubmissions((prev) => prev.filter((d) => d.id !== deleteTarget.id));
+      showToast('admin.deletedToast', 'success');
+      setDeleteTarget(null);
+    } catch {
+      showToast('auth.errors.unknown', 'error');
+    } finally {
+      setDeleting(false);
+    }
+  };
+
   return (
     <RequireAuth>
       <div className="container">
@@ -198,13 +233,18 @@ export default function BookmarksPage() {
           <div className="collection-header-copy">
             <h1 className="dashboard-editorial-title">
               <span>{t('collection.editorialLead')}</span>{' '}
-              <em className="dashboard-editorial-accent">{t('collection.editorialAccent')}</em>
+              <span className="dashboard-editorial-accent">{t('collection.editorialAccent')}</span>
             </h1>
             <p className="dashboard-subtitle">{t('collection.subtitle')}</p>
           </div>
         </div>
 
-        <div className="collection-tabs" role="tablist" aria-label={t('collection.title')}>
+        <div
+          ref={tabsRef}
+          className="collection-tabs"
+          role="tablist"
+          aria-label={t('collection.title')}
+        >
           <button
             type="button"
             role="tab"
@@ -225,10 +265,15 @@ export default function BookmarksPage() {
             <span>{t('collection.tabSaved')}</span>
             <span className="collection-tab-count">{savedItems.length}</span>
           </button>
+          <span className="tab-sliding-indicator" style={tabIndicatorStyle} aria-hidden="true" />
         </div>
 
         {loading ? (
-          <Skeleton height="10rem" />
+          <div className="grid-cards" aria-busy="true">
+            {Array.from({ length: 6 }).map((_, idx) => (
+              <PublicationCardSkeleton key={idx} />
+            ))}
+          </div>
         ) : error ? (
           <ErrorState
             title={t('auth.errors.network')}
@@ -249,102 +294,91 @@ export default function BookmarksPage() {
           ) : (
             <>
               <div className="grid-cards">
-                {pagedSubmissions.map((doc) => (
-                <Card key={doc.id} className="doc-card">
-                  <div className="doc-card-body">
-                      <div className="doc-card-top">
-                        <div className="doc-card-meta">
-                          <span className="doc-card-category">
-                            {t(`category.${doc.category}`)}
-                          </span>
-                          <span className="doc-meta-sep" aria-hidden="true">
-                            ·
-                          </span>
-                          <span>{getProgramName(doc.study_program)}</span>
-                          {doc.year && (
-                            <>
-                              <span className="doc-meta-sep" aria-hidden="true">
-                                ·
-                              </span>
-                              <span className="doc-meta-year">{doc.year}</span>
-                            </>
-                          )}
-                        </div>
-
-                        {(doc.status === 'rejected' || doc.status === 'pending') && (
+                {pagedSubmissions.map((doc) => {
+                  const isMenuOpen = openMenuId === doc.id;
+                  return (
+                    <PublicationCard
+                      key={doc.id}
+                      doc={doc}
+                      programLabel={getProgramName(doc.study_program)}
+                      onDownload={handleDownload}
+                      titleHeading="h2"
+                      abstractLines={2}
+                      className={isMenuOpen ? 'doc-card--menu-open' : undefined}
+                      topRightAction={
+                        <div className="doc-card-menu-wrap">
                           <button
                             type="button"
-                            className={
-                              doc.status === 'rejected'
-                                ? 'doc-edit-icon-btn doc-edit-icon-btn-primary'
-                                : 'doc-edit-icon-btn'
+                            className="doc-card-menu-btn"
+                            aria-haspopup="menu"
+                            aria-expanded={isMenuOpen}
+                            aria-label={t('common.actions')}
+                            title={t('common.actions')}
+                            onClick={() =>
+                              setOpenMenuId((prev) => (prev === doc.id ? null : doc.id))
                             }
-                            aria-label={t(
-                              doc.status === 'rejected'
-                                ? 'collection.editAndResubmit'
-                                : 'common.edit'
-                            )}
-                            title={t(
-                              doc.status === 'rejected'
-                                ? 'collection.editAndResubmit'
-                                : 'common.edit'
-                            )}
-                            onClick={() => setReviseTarget(doc)}
                           >
-                            <Pencil size={16} aria-hidden="true" />
+                            <MoreVertical size={18} aria-hidden="true" />
                           </button>
-                        )}
-                      </div>
-
-                    <h2 className="doc-card-title">
-                      <Link href={`/documents/${doc.id}`} className="doc-card-title-link">
-                        {doc.title}
-                      </Link>
-                    </h2>
-
-                    <p className="doc-card-authors">{doc.authors.join(', ')}</p>
-
-                    {doc.abstract && (
-                      <p className="doc-card-abstract">{doc.abstract}</p>
-                    )}
-
-                    {doc.status === 'rejected' && doc.rejection_reason && (
-                      <div
-                        className="alert alert-error"
-                        style={{ marginBottom: 'var(--space-3)' }}
-                      >
-                        <strong>{t('collection.rejectionReasonLabel')}:</strong>{' '}
-                        {doc.rejection_reason}
-                      </div>
-                    )}
-                  </div>
-
-                    <div className="doc-card-actions">
-                      <AnimateIcon animateOnHover asChild>
-                        <button
-                          type="button"
-                          className="doc-action-link"
-                          onClick={() => void handleDownload(doc)}
+                          {isMenuOpen && (
+                            <div className="doc-card-menu-popover" role="menu">
+                              <button
+                                type="button"
+                                role="menuitem"
+                                className="doc-card-menu-item"
+                                onClick={(e) => {
+                                  setDialogOrigin(getTriggerOrigin(e.currentTarget));
+                                  setOpenMenuId(null);
+                                  setReviseTarget(doc);
+                                }}
+                              >
+                                <Pencil size={15} aria-hidden="true" />
+                                <span>{t('common.edit')}</span>
+                              </button>
+                              <button
+                                type="button"
+                                role="menuitem"
+                                className="doc-card-menu-item doc-card-menu-item--danger"
+                                onClick={(e) => {
+                                  setDialogOrigin(getTriggerOrigin(e.currentTarget));
+                                  setOpenMenuId(null);
+                                  setDeleteTarget(doc);
+                                }}
+                              >
+                                <Trash2 size={15} aria-hidden="true" />
+                                <span>{t('common.delete')}</span>
+                              </button>
+                            </div>
+                          )}
+                        </div>
+                      }
+                      extraBody={
+                        doc.status === 'rejected' && doc.rejection_reason ? (
+                          <div
+                            className="alert alert-error"
+                            style={{ marginBottom: 'var(--space-3)' }}
+                          >
+                            <strong>{t('collection.rejectionReasonLabel')}:</strong>{' '}
+                            {doc.rejection_reason}
+                          </div>
+                        ) : null
+                      }
+                      footerRight={
+                        <Badge
+                          variant={
+                            doc.status === 'published'
+                              ? 'published'
+                              : doc.status === 'rejected'
+                                ? 'danger'
+                                : 'neutral'
+                          }
                         >
-                          <Download size={16} aria-hidden="true" />
-                          <span>{t('documents.downloadPdf')}</span>
-                        </button>
-                      </AnimateIcon>
-
-                      <Badge
-                        variant={
-                          doc.status === 'published'
-                            ? 'published'
-                            : doc.status === 'rejected'
-                              ? 'danger'
-                              : 'neutral'
-                        }
-                      >
-                        {t(`status.${doc.status}`)}
-                      </Badge>
-                    </div>
-                </Card>
-                ))}
+                          {t(`status.${doc.status}`)}
+                        </Badge>
+                      }
+                    />
+                  );
+                })}
               </div>
               <Pagination
                 page={safeSubmissionsPage}
@@ -376,7 +410,7 @@ export default function BookmarksPage() {
                     layout
                     exit={{ opacity: 0, scale: 0.97, height: 0, overflow: 'hidden' }}
                     transition={{ duration: 0.26, ease: 'easeOut' }}
-                    style={{ minWidth: 0, maxWidth: '100%' }}
+                    style={{ minWidth: 0, maxWidth: '100%', height: '100%' }}
                   >
                     <PublicationCard
                       doc={document}
@@ -409,28 +443,39 @@ export default function BookmarksPage() {
         doc={reviseTarget}
         programs={programs}
         busy={revising}
+        origin={dialogOrigin}
         onClose={() => setReviseTarget(null)}
         onSave={handleSaveRevision}
       />
 
-      <AlertDialog open={removeDialogOpen} onOpenChange={setRemoveDialogOpen}>
-        <AlertDialogContent from="top">
-          <AlertDialogHeader>
-            <AlertDialogTitle>{t('bookmarks.confirmRemoveTitle')}</AlertDialogTitle>
-            <AlertDialogDescription>
-              {t('bookmarks.confirmRemoveDesc', {
-                title: pendingRemoveDoc?.title ?? '',
-              })}
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>{t('common.cancel')}</AlertDialogCancel>
-            <AlertDialogAction onClick={handleConfirmRemoveBookmark}>
-              {t('bookmarks.confirmRemoveAction')}
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+      <ConfirmDialog
+        open={Boolean(deleteTarget)}
+        title={t('admin.deleteDocTitle')}
+        description={t('admin.deleteDocDesc', { title: deleteTarget?.title ?? '' })}
+        confirmLabel={t('common.delete')}
+        cancelLabel={t('common.cancel')}
+        destructive
+        loading={deleting}
+        origin={dialogOrigin}
+        onConfirm={handleConfirmDeleteSubmission}
+        onCancel={() => {
+          if (!deleting) setDeleteTarget(null);
+        }}
+      />
+
+      <ConfirmDialog
+        open={removeDialogOpen}
+        title={t('bookmarks.confirmRemoveTitle')}
+        description={t('bookmarks.confirmRemoveDesc', {
+          title: pendingRemoveDoc?.title ?? '',
+        })}
+        confirmLabel={t('bookmarks.confirmRemoveAction')}
+        cancelLabel={t('common.cancel')}
+        destructive
+        origin={dialogOrigin}
+        onConfirm={handleConfirmRemoveBookmark}
+        onCancel={() => setRemoveDialogOpen(false)}
+      />
     </RequireAuth>
   );
 }

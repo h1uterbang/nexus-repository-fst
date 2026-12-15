@@ -57,6 +57,7 @@ export default function DocumentDetailPage() {
   const [doc, setDoc] = React.useState<DocumentRow | null>(null);
   const [programs, setPrograms] = React.useState<StudyProgram[]>([]);
   const [showPdfPreview, setShowPdfPreview] = React.useState(false);
+  const [isMobileViewport, setIsMobileViewport] = React.useState(false);
   const [bookmarked, setBookmarked] = React.useState(false);
   const [reviews, setReviews] = React.useState<DocumentReview[]>([]);
   const [summary, setSummary] = React.useState<DocumentRatingSummary | null>(null);
@@ -71,15 +72,37 @@ export default function DocumentDetailPage() {
   const hasRecordedAccessRef = React.useRef<string | null>(null);
 
   const loginRedirectUrl = `/login?next=${encodeURIComponent(`/documents/${docId}`)}`;
+  const reviewLoginRedirectUrl = `/login?redirect=${encodeURIComponent(`/documents/${docId}`)}`;
 
   React.useEffect(() => {
     setShowPdfPreview(false);
   }, [docId]);
 
+  React.useEffect(() => {
+    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return;
+    const mq = window.matchMedia('(max-width: 767px)');
+    const sync = () => setIsMobileViewport(mq.matches);
+    sync();
+    if (typeof mq.addEventListener === 'function') {
+      mq.addEventListener('change', sync);
+      return () => mq.removeEventListener('change', sync);
+    }
+    mq.addListener(sync);
+    return () => mq.removeListener(sync);
+  }, []);
+
+  const pdfPath = doc?.pdf_path ?? null;
+  const hasSession = Boolean(session);
+
   const previewUrl = React.useMemo(() => {
-    if (!doc || !session) return null;
-    return `/api/pdf?id=${encodeURIComponent(doc.pdf_path)}`;
-  }, [doc, session]);
+    if (!pdfPath || !hasSession) return null;
+    return `/api/pdf?id=${encodeURIComponent(pdfPath)}`;
+  }, [pdfPath, hasSession]);
+
+  const desktopIframeSrc = React.useMemo(
+    () => (previewUrl ? `${previewUrl}#view=FitH&navpanes=0` : null),
+    [previewUrl]
+  );
 
   const loadAll = React.useCallback(async () => {
     if (!docId) return;
@@ -156,7 +179,7 @@ export default function DocumentDetailPage() {
   const handleReviewSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!session || !user?.id) {
-      router.push(loginRedirectUrl);
+      router.push(reviewLoginRedirectUrl);
       return;
     }
     if (!doc) return;
@@ -293,17 +316,9 @@ export default function DocumentDetailPage() {
 
               <AnimatedCopyButton
                 text={citationText}
-                label={t('documents.copyCitation')}
-                copiedLabel={t('documents.citationCopied')}
-                className={`${styles.citationBtn} ${styles.citationBtnDesktop}`}
-                onCopied={() => showToast('documents.citationCopiedToast', 'success')}
-              />
-
-              <AnimatedCopyButton
-                text={citationText}
                 label={t('documents.citeShort')}
                 copiedLabel={t('documents.citationCopied')}
-                className={`${styles.citationBtn} ${styles.citationBtnMobile}`}
+                className={styles.citationBtn}
                 onCopied={() => showToast('documents.citationCopiedToast', 'success')}
               />
 
@@ -351,16 +366,14 @@ export default function DocumentDetailPage() {
                   <h2 id="pdf-preview" className={styles.sectionTitle}>
                     {t('documents.pdfCardTitle')}
                   </h2>
-                  {previewUrl && (
-                    <a
-                      href={previewUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className={styles.pdfOpenLink}
+                  {!isMobileViewport && showPdfPreview && desktopIframeSrc && (
+                    <button
+                      type="button"
+                      className={styles.pdfHidePreviewBtn}
+                      onClick={() => setShowPdfPreview(false)}
                     >
-                      <ExternalLink size={15} aria-hidden="true" />
-                      <span>{t('documents.openNewTab')}</span>
-                    </a>
+                      {t('documents.hidePreview')}
+                    </button>
                   )}
                 </div>
 
@@ -376,13 +389,29 @@ export default function DocumentDetailPage() {
                     }
                   />
                 ) : previewUrl ? (
-                  showPdfPreview ? (
+                  !isMobileViewport && showPdfPreview && desktopIframeSrc ? (
                     <iframe
                       title={doc.title}
-                      src={previewUrl}
+                      src={desktopIframeSrc}
                       loading="lazy"
                       className={styles.pdfFrame}
                     />
+                  ) : isMobileViewport ? (
+                    <div className={styles.pdfOnDemandBox}>
+                      <FileText size={28} className={styles.pdfOnDemandIcon} aria-hidden="true" />
+                      <p className={styles.pdfOnDemandHint}>{t('documents.previewOnDemandHintMobile')}</p>
+                      <div className={styles.pdfOnDemandActions}>
+                        <a
+                          href={previewUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className={styles.mobileOpenPdfBtn}
+                        >
+                          <ExternalLink size={16} aria-hidden="true" />
+                          <span>{t('documents.openNewTab')}</span>
+                        </a>
+                      </div>
+                    </div>
                   ) : (
                     <div className={styles.pdfOnDemandBox}>
                       <FileText size={28} className={styles.pdfOnDemandIcon} aria-hidden="true" />
@@ -464,73 +493,87 @@ export default function DocumentDetailPage() {
                   </p>
                 )}
 
-                {!session ? (
-                  <div className={styles.loginPrompt}>
-                    <p className={styles.loginPromptText}>{t('documents.loginForReview')}</p>
-                    <Link href={loginRedirectUrl} className={styles.primaryBtn}>
-                      {t('documents.loginToReviewBtn')}
-                    </Link>
+                <form className={styles.reviewForm} onSubmit={handleReviewSubmit}>
+                  <div className="field" role="radiogroup" aria-label={t('reviews.ratingLabel')}>
+                    <span className="field-label">{t('reviews.ratingLabel')}</span>
+                    <div className={styles.starRow}>
+                      {[1, 2, 3, 4, 5].map((val) => (
+                        <Tooltip key={val}>
+                          <TooltipTrigger asChild>
+                            <button
+                              type="button"
+                              role="radio"
+                              aria-checked={ratingInput === val}
+                              aria-label={`${val} / 5`}
+                              className={styles.starBtn}
+                              onClick={() => {
+                                if (!session || !user?.id) {
+                                  router.push(reviewLoginRedirectUrl);
+                                  return;
+                                }
+                                setRatingInput(val);
+                              }}
+                            >
+                              <Star
+                                size={18}
+                                fill={val <= ratingInput ? 'currentColor' : 'none'}
+                                style={{
+                                  color:
+                                    val <= ratingInput
+                                      ? 'var(--color-rating)'
+                                      : 'var(--color-muted-foreground)',
+                                }}
+                                aria-hidden="true"
+                              />
+                            </button>
+                          </TooltipTrigger>
+                          <TooltipContent side="top" sideOffset={6}>
+                            {`${val} / 5`}
+                          </TooltipContent>
+                        </Tooltip>
+                      ))}
+                    </div>
                   </div>
-                ) : (
-                  <form className={styles.reviewForm} onSubmit={handleReviewSubmit}>
-                    <div className="field" role="radiogroup" aria-label={t('reviews.ratingLabel')}>
-                      <span className="field-label">{t('reviews.ratingLabel')}</span>
-                      <div className={styles.starRow}>
-                        {[1, 2, 3, 4, 5].map((val) => (
-                          <Tooltip key={val}>
-                            <TooltipTrigger asChild>
-                              <button
-                                type="button"
-                                role="radio"
-                                aria-checked={ratingInput === val}
-                                aria-label={`${val} / 5`}
-                                className={styles.starBtn}
-                                onClick={() => setRatingInput(val)}
-                              >
-                                <Star
-                                  size={18}
-                                  fill={val <= ratingInput ? 'currentColor' : 'none'}
-                                  style={{
-                                    color:
-                                      val <= ratingInput
-                                        ? 'var(--color-rating)'
-                                        : 'var(--color-muted-foreground)',
-                                  }}
-                                  aria-hidden="true"
-                                />
-                              </button>
-                            </TooltipTrigger>
-                            <TooltipContent side="top" sideOffset={6}>
-                              {`${val} / 5`}
-                            </TooltipContent>
-                          </Tooltip>
-                        ))}
-                      </div>
-                    </div>
 
-                    <div className="field">
-                      <label htmlFor="review-comment" className="field-label">
-                        {t('reviews.commentLabel')}
-                      </label>
-                      <textarea
-                        id="review-comment"
-                        rows={3}
-                        className={styles.reviewTextarea}
-                        maxLength={1000}
-                        value={commentInput}
-                        onChange={(e) => setCommentInput(e.target.value)}
-                      />
-                    </div>
+                  <div className="field">
+                    <label htmlFor="review-comment" className="field-label">
+                      {t('reviews.commentLabel')}
+                    </label>
+                    <textarea
+                      id="review-comment"
+                      rows={3}
+                      className={styles.reviewTextarea}
+                      maxLength={1000}
+                      value={commentInput}
+                      onFocus={() => {
+                        if (!session || !user?.id) {
+                          router.push(reviewLoginRedirectUrl);
+                        }
+                      }}
+                      onChange={(e) => {
+                        if (!session || !user?.id) {
+                          router.push(reviewLoginRedirectUrl);
+                          return;
+                        }
+                        setCommentInput(e.target.value);
+                      }}
+                    />
+                  </div>
 
-                    <AnimatedButton
-                      type="submit"
-                      className={styles.primaryBtn}
-                      loading={savingReview}
-                    >
-                      {t('reviews.submit')}
-                    </AnimatedButton>
-                  </form>
-                )}
+                  <AnimatedButton
+                    type="submit"
+                    className={styles.primaryBtn}
+                    loading={savingReview}
+                    onClick={(e) => {
+                      if (!session || !user?.id) {
+                        e.preventDefault();
+                        router.push(reviewLoginRedirectUrl);
+                      }
+                    }}
+                  >
+                    {t('reviews.submit')}
+                  </AnimatedButton>
+                </form>
 
                 {reviews.length > 0 && (
                   <div className={styles.reviewList}>

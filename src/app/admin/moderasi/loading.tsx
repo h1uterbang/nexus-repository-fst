@@ -5,8 +5,17 @@ export default function AdminManageLoading() {
   return (
     <div className={`container ${styles.page}`} aria-busy="true">
       <div className={styles.header}>
-        <Skeleton variant="line" height="2.5rem" width="15rem" />
+        <Skeleton variant="line" height="2.25rem" width="15rem" />
         <Skeleton variant="line" height="1rem" width="min(26rem, 90%)" />
+      </div>
+
+      <div className={styles.adminStatsGrid}>
+        {Array.from({ length: 3 }).map((_, idx) => (
+          <div key={idx} className={styles.card}>
+            <Skeleton variant="line" height="0.875rem" width="55%" />
+            <Skeleton variant="line" height="1.75rem" width="38%" />
+          </div>
+        ))}
       </div>
 
       <div className={styles.tabsBar}>

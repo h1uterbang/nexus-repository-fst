@@ -2,7 +2,6 @@
   display: flex;
   flex-direction: column;
   gap: var(--space-5);
-  padding-bottom: var(--space-12);
 }
 
 .header {
@@ -42,32 +41,6 @@
   gap: var(--space-3);
   padding-top: 12px;
   border-top: 1px solid var(--color-gray-100);
-}
-
-/* Homepage Hero */
-.heroBand {
-  background: var(--color-navy-900);
-  padding: 56px var(--page-padding-x) 40px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 18px;
-}
-
-.heroBlock {
-  opacity: 0.16;
-}
-
-.tickerStrip {
-  height: 44px;
-  background: var(--color-gray-50);
-  border-bottom: 1px solid var(--color-gray-200);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 28px;
-  padding: 0 var(--page-padding-x);
-  overflow: hidden;
 }
 
 /* Search + filter row */
@@ -215,6 +188,178 @@
   padding: 16px 28px;
   background: var(--color-gray-50);
   border-top: 1px solid var(--color-gray-200);
+}
+
+/* Catalog (/publikasi) two-column layout */
+.catalogLayout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-6);
+  align-items: start;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.catalogSidebar {
+  display: none;
+}
+
+.catalogResults {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  min-width: 0;
+}
+
+.catalogMobileFilterBtn {
+  display: inline-flex;
+  flex-shrink: 0;
+}
+
+.catalogCardsGrid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-4);
+}
+
+@media (min-width: 768px) {
+  .catalogCardsGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 901px) {
+  .catalogLayout {
+    grid-template-columns: 256px minmax(0, 1fr);
+    gap: var(--space-8);
+  }
+
+  .catalogSidebar {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-5);
+    padding: 20px;
+    border-radius: 16px;
+    background: var(--color-card);
+    border: 1px solid var(--color-gray-200);
+  }
+
+  .catalogMobileFilterBtn {
+    display: none;
+  }
+}
+
+@media (min-width: 1200px) {
+  .catalogCardsGrid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+/* Uniform 3-column grid for /koleksi (/bookmarks) */
+.collectionGrid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-4);
+}
+
+@media (min-width: 768px) {
+  .collectionGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 1200px) {
+  .collectionGrid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+/* Horizontal 3-step progress indicator + single-column form card (/unggah) */
+.wizardHorizontalStepper {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-3);
+  padding: 14px 18px;
+  border-radius: 16px;
+  background: var(--color-card);
+  border: 1px solid var(--color-gray-200);
+}
+
+.wizardStepPill {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+/* Metrics (/metrik) 4 summary stat cards + 2 chart panels */
+.kpiGrid4 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-4);
+}
+
+@media (min-width: 901px) {
+  .kpiGrid4 {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 480px) {
+  .kpiGrid4 {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Admin moderation (/admin/moderasi) 3 status counter cards */
+.adminStatsGrid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-4);
+}
+
+@media (max-width: 640px) {
+  .adminStatsGrid {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Auth (/login & /register) centered card skeleton */
+.authSkeletonWrap {
+  min-height: 100dvh;
+  width: 100%;
+  background: var(--color-gray-100);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--space-5);
+}
+
+.authSkeletonCard {
+  width: 100%;
+  max-width: 980px;
+  min-height: 560px;
+  background: var(--color-card);
+  border: 1px solid var(--color-gray-200);
+  border-radius: 28px;
+  padding: 36px;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 32px;
+  align-items: center;
+}
+
+@media (max-width: 768px) {
+  .authSkeletonWrap {
+    padding: var(--space-4);
+  }
+
+  .authSkeletonCard {
+    grid-template-columns: 1fr;
+    min-height: 460px;
+    padding: 24px;
+    border-radius: 20px;
+  }
 }
 
 /* Metrics (/metrik) */

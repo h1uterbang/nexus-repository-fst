@@ -77,10 +77,9 @@
   --space-16: 4rem;
   --space-20: 5rem;
 
-  /* Tipografi — Display (Bricolage Grotesque), Body (Inter), Editorial Accent (Instrument Serif) */
+  /* Tipografi — Display (Bricolage Grotesque) & Body (Inter) */
   --font-sans: "Inter", system-ui, -apple-system, sans-serif;
   --font-display: "Bricolage Grotesque", system-ui, -apple-system, sans-serif;
-  --font-serif-editorial: "Instrument Serif", Georgia, serif;
   --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 
   --font-size-xs:   0.75rem;
@@ -127,8 +126,8 @@
   --icon-lg:     2rem;
   --icon-stroke: 1.5;
 
-  /* Layout (lebar lega gaya Semantic Scholar) */
-  --container-max: min(1400px, 92vw);
+  /* Layout (seragam 1240px di seluruh halaman dalam) */
+  --container-max: 1240px;
   --measure:       65ch;
 
   /* Animasi */
@@ -249,7 +248,8 @@
 
 @media (min-width: 1024px) {
   :root {
-    --page-padding-x: var(--space-8);
+    --container-max: 1600px;
+    --page-padding-x: 48px;
   }
 }
 

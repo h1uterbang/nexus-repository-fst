@@ -27,9 +27,11 @@ import {
 } from '@/components/ui';
 import { useAuth } from '@/features/auth';
 import { useResponsivePageSize } from '@/hooks/useResponsivePageSize';
+import { useRubberBand } from '@/hooks/useRubberBand';
 import { bookmarkService } from '@/features/bookmarks/bookmarkService';
 import { catalogService } from '@/features/catalog/catalogService';
 import { PublicationCard } from '@/features/documents/PublicationCard';
+import { PublicationCardSkeleton } from '@/features/documents/PublicationCardSkeleton';
 import { storageService } from '@/features/documents/storageService';
 import { CATEGORIES, isMockUiEnabled, type SupportedLang } from '@/lib/constants';
 import { subscribeMockState } from '@/lib/mock/store';
@@ -115,6 +117,9 @@ export function CatalogClient({
 
   const searchInputRef = React.useRef<HTMLInputElement>(null);
   const isInitialMountRef = React.useRef(true);
+  const filterSwipeStartRef = React.useRef<{ y: number; time: number } | null>(null);
+  const filterBodyRef = React.useRef<HTMLDivElement>(null);
+  useRubberBand(filterBodyRef, 'y');
 
   React.useEffect(() => {
     setSearchInput(qParam);
@@ -186,7 +191,7 @@ export function CatalogClient({
       if (searchInput !== qParam) {
         updateUrl({ q: searchInput.trim(), page: 1 });
       }
-    }, 150);
+    }, 120);
     return () => window.clearTimeout(timer);
   }, [searchInput, qParam, updateUrl]);
 
@@ -284,6 +289,24 @@ export function CatalogClient({
 
   const totalPages = Math.max(1, Math.ceil(total / pageSize));
   const safePage = Math.max(1, Math.min(currentPage, totalPages));
+
+  const displayedItems = React.useMemo(() => {
+    const draftQ = searchInput.trim().toLowerCase();
+    if (!draftQ || draftQ === qParam.trim().toLowerCase()) {
+      return items;
+    }
+    return items.filter((doc) => {
+      const hay = [
+        doc.title,
+        doc.abstract ?? '',
+        doc.authors.join(' '),
+        doc.keywords.join(' '),
+      ]
+        .join(' ')
+        .toLowerCase();
+      return hay.includes(draftQ);
+    });
+  }, [items, searchInput, qParam]);
 
   React.useEffect(() => {
     if (!loading && total > 0 && currentPage > totalPages) {
@@ -393,7 +416,7 @@ export function CatalogClient({
       <header className="catalog-editorial-header">
         <h1 className="dashboard-editorial-title">
           <span>{t('catalog.editorialLead')}</span>{' '}
-          <em className="dashboard-editorial-accent">{t('catalog.editorialAccent')}</em>
+          <span className="dashboard-editorial-accent">{t('catalog.editorialAccent')}</span>
         </h1>
         <p className="dashboard-subtitle">{t('catalog.subtitle')}</p>
       </header>
@@ -522,11 +545,15 @@ export function CatalogClient({
                     aria-expanded={filterOpen}
                     aria-controls="catalog-mobile-filter-sheet"
                     aria-label={t('catalog.filterButton')}
+                    title={t('catalog.filterButton')}
                     onClick={() => setFilterOpen(true)}
                   >
                     <SlidersHorizontal size={16} aria-hidden="true" />
-                    <span className="catalog-filter-btn-label">{t('catalog.filterButton')}</span>
-                    {activeFilterCount > 0 && <Badge variant="primary">{activeFilterCount}</Badge>}
+                    {activeFilterCount > 0 && (
+                      <Badge variant="primary" className="catalog-filter-count-badge">
+                        {activeFilterCount}
+                      </Badge>
+                    )}
                   </button>
                 </AnimateIcon>
               </TooltipTrigger>
@@ -673,15 +700,7 @@ export function CatalogClient({
             {loading ? (
               <div className="catalog-cards-stack" aria-busy="true">
                 {Array.from({ length: 4 }).map((_, idx) => (
-                  <Card key={idx}>
-                    <Skeleton height="1.5rem" width="75%" />
-                    <div style={{ marginTop: 'var(--space-3)' }}>
-                      <Skeleton height="1rem" width="45%" />
-                    </div>
-                    <div style={{ marginTop: 'var(--space-3)' }}>
-                      <Skeleton height="2.75rem" width="100%" />
-                    </div>
-                  </Card>
+                  <PublicationCardSkeleton key={idx} />
                 ))}
               </div>
             ) : error ? (
@@ -690,7 +709,7 @@ export function CatalogClient({
                 retryLabel={t('common.retry')}
                 onRetry={loadDocuments}
               />
-            ) : items.length === 0 ? (
+            ) : displayedItems.length === 0 ? (
               <EmptyState
                 title={hasFilters ? t('catalog.noResultsTitle') : t('catalog.emptyTitle')}
                 description={hasFilters ? t('catalog.noResultsDesc') : t('catalog.emptyDesc')}
@@ -704,7 +723,7 @@ export function CatalogClient({
               />
             ) : (
               <div className="catalog-cards-stack">
-                {items.map((doc) => (
+                {displayedItems.map((doc) => (
                   <PublicationCard
                     key={doc.id}
                     doc={doc}
@@ -734,41 +753,63 @@ export function CatalogClient({
       </div>
 
       {/* Mobile Filter Drawer/Sheet (<= 900px) */}
-      {filterOpen && (
+      <div
+        className="catalog-filter-sheet-backdrop"
+        data-open={filterOpen ? 'true' : 'false'}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="catalog-mobile-filter-title"
+        inert={!filterOpen}
+        onClick={() => setFilterOpen(false)}
+      >
         <div
-          className="catalog-filter-sheet-backdrop"
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="catalog-mobile-filter-title"
-          onClick={() => setFilterOpen(false)}
+          id="catalog-mobile-filter-sheet"
+          className="catalog-filter-sheet"
+          onClick={(e) => e.stopPropagation()}
+          onTouchStart={(e) => {
+            const touch = e.touches[0];
+            if (!touch) return;
+            const bodyScrollTop = filterBodyRef.current?.scrollTop ?? 0;
+            if (bodyScrollTop <= 0) {
+              filterSwipeStartRef.current = { y: touch.clientY, time: Date.now() };
+            }
+          }}
+          onTouchEnd={(e) => {
+            const start = filterSwipeStartRef.current;
+            filterSwipeStartRef.current = null;
+            if (!start) return;
+            const touch = e.changedTouches[0];
+            if (!touch) return;
+            const dy = touch.clientY - start.y;
+            const elapsed = Date.now() - start.time;
+            if (dy > 56 && elapsed < 500) {
+              setFilterOpen(false);
+            }
+          }}
         >
-          <div
-            id="catalog-mobile-filter-sheet"
-            className="catalog-filter-sheet"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="catalog-filter-sheet-head">
-              <h2 id="catalog-mobile-filter-title" className="catalog-filter-sheet-title">
-                {t('catalog.filtersHeading')}
-              </h2>
-              <Tooltip>
-                <TooltipTrigger asChild>
-                  <button
-                    type="button"
-                    className="catalog-filter-sheet-close"
-                    aria-label={t('common.close')}
-                    onClick={() => setFilterOpen(false)}
-                  >
-                    <X size={18} aria-hidden="true" />
-                  </button>
-                </TooltipTrigger>
-                <TooltipContent side="top" sideOffset={6}>
-                  {t('common.close')}
-                </TooltipContent>
-              </Tooltip>
-            </div>
+          <div className="catalog-filter-sheet-head">
+            <h2 id="catalog-mobile-filter-title" className="catalog-filter-sheet-title">
+              {t('catalog.filtersHeading')}
+            </h2>
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <button
+                  type="button"
+                  className="catalog-filter-sheet-close"
+                  aria-label={t('common.close')}
+                  tabIndex={filterOpen ? 0 : -1}
+                  onClick={() => setFilterOpen(false)}
+                >
+                  <X size={18} aria-hidden="true" />
+                </button>
+              </TooltipTrigger>
+              <TooltipContent side="top" sideOffset={6}>
+                {t('common.close')}
+              </TooltipContent>
+            </Tooltip>
+          </div>
 
-            <div className="catalog-filter-sheet-body">
+          <div ref={filterBodyRef} className="catalog-filter-sheet-body">
               <div className="catalog-filter-group">
                 <div className="catalog-filter-group-label" id="mobile-cat-label">
                   <span>{t('catalog.categoryLabel')}</span>
@@ -876,7 +917,6 @@ export function CatalogClient({
             </div>
           </div>
         </div>
-      )}
     </div>
   );
 }

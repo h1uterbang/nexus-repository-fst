@@ -38,10 +38,13 @@ const EditPublicationModal = dynamic(
 );
 import { RequireAdmin, useAuth } from '@/features/auth';
 import { useResponsivePageSize } from '@/hooks/useResponsivePageSize';
+import { useRubberBand } from '@/hooks/useRubberBand';
+import { useSlidingTabIndicator } from '@/hooks/useSlidingTabIndicator';
 import { catalogService } from '@/features/catalog/catalogService';
 import { documentService } from '@/features/documents/documentService';
 import { storageService } from '@/features/documents/storageService';
 import { CATEGORIES, isMockUiEnabled, type SupportedLang } from '@/lib/constants';
+import { getTriggerOrigin, type PopupOrigin } from '@/lib/motion/origin';
 import { subscribeMockState } from '@/lib/mock/store';
 import { MAX_ABSTRACT_LENGTH, MAX_REJECTION_REASON_LENGTH, MAX_TITLE_LENGTH } from '@/lib/security';
 import type { DocumentCategory, DocumentRow, DocumentStatus, StudyProgram } from '@/types';
@@ -80,17 +83,18 @@ export default function AdminManagePage() {
 
   const [editTarget, setEditTarget] = React.useState<DocumentRow | null>(null);
   const [deleteTarget, setDeleteTarget] = React.useState<DocumentRow | null>(null);
+  const [dialogOrigin, setDialogOrigin] = React.useState<PopupOrigin | null>(null);
+  const tabsRef = React.useRef<HTMLDivElement>(null);
+  const tabIndicatorStyle = useSlidingTabIndicator(tabsRef, tab);
+  useRubberBand(tabsRef, 'x');
 
   const load = React.useCallback(async () => {
     setLoading(true);
     setError(false);
     try {
-      const [allDocs, allPrograms] = await Promise.all([
-        documentService.listAdminDocuments(),
-        catalogService.listStudyPrograms(),
-      ]);
-      setDocs(allDocs);
-      setPrograms(allPrograms);
+      const bundle = await documentService.getAdminModerationBundle();
+      setDocs(bundle.docs);
+      setPrograms(bundle.programs);
     } catch {
       setError(true);
     } finally {
@@ -226,7 +230,8 @@ export default function AdminManagePage() {
     }
   };
 
-  const handleOpenEdit = (doc: DocumentRow) => {
+  const handleOpenEdit = (doc: DocumentRow, triggerEl?: HTMLElement | null) => {
+    setDialogOrigin(getTriggerOrigin(triggerEl));
     setEditTarget(doc);
   };
 
@@ -334,13 +339,14 @@ export default function AdminManagePage() {
           <div className="collection-header-copy">
             <h1 className="dashboard-editorial-title">
               <span>{t('moderation.editorialLead')}</span>{' '}
-              <em className="dashboard-editorial-accent">{t('moderation.editorialAccent')}</em>
+              <span className="dashboard-editorial-accent">{t('moderation.editorialAccent')}</span>
             </h1>
             <p className="dashboard-subtitle">{t('moderation.subtitle')}</p>
           </div>
         </header>
 
         <div
+          ref={tabsRef}
           className="collection-tabs admin-tabs"
           role="tablist"
           aria-label={t('nav.adminDocuments')}
@@ -363,6 +369,7 @@ export default function AdminManagePage() {
               <span className="collection-tab-count">{item.count}</span>
             </button>
           ))}
+          <span className="tab-sliding-indicator" style={tabIndicatorStyle} aria-hidden="true" />
         </div>
 
         {loading ? (
@@ -443,7 +450,7 @@ export default function AdminManagePage() {
                               className="admin-icon-btn"
                               aria-label={t('common.edit')}
                               disabled={isBusy}
-                              onClick={() => handleOpenEdit(doc)}
+                              onClick={(e) => handleOpenEdit(doc, e.currentTarget)}
                             >
                               <Pencil size={16} aria-hidden="true" />
                             </button>
@@ -478,6 +485,7 @@ export default function AdminManagePage() {
                               type="button"
                               className="admin-icon-btn"
                               aria-label={t('admin.moreActions')}
+                              title={t('admin.moreActions')}
                               aria-expanded={menuOpen}
                               aria-haspopup="menu"
                               disabled={isBusy}
@@ -513,9 +521,9 @@ export default function AdminManagePage() {
                               type="button"
                               role="menuitem"
                               className="admin-more-item"
-                              onClick={() => {
+                              onClick={(e) => {
                                 setOpenMenuId(null);
-                                handleOpenEdit(doc);
+                                handleOpenEdit(doc, e.currentTarget);
                               }}
                             >
                               <Pencil size={15} aria-hidden="true" />
@@ -525,7 +533,8 @@ export default function AdminManagePage() {
                               type="button"
                               role="menuitem"
                               className="admin-more-item admin-more-item-danger"
-                              onClick={() => {
+                              onClick={(e) => {
+                                setDialogOrigin(getTriggerOrigin(e.currentTarget));
                                 setOpenMenuId(null);
                                 setDeleteTarget(doc);
                               }}
@@ -790,6 +799,7 @@ export default function AdminManagePage() {
           doc={editTarget}
           programs={programs}
           busy={Boolean(editTarget && busyId === editTarget.id)}
+          origin={dialogOrigin}
           onClose={() => setEditTarget(null)}
           onSave={handleSaveEdit}
         />
@@ -801,6 +811,7 @@ export default function AdminManagePage() {
           confirmLabel={t('common.delete')}
           cancelLabel={t('common.cancel')}
           destructive
+          origin={dialogOrigin}
           onConfirm={handleConfirmDelete}
           onCancel={() => setDeleteTarget(null)}
         />

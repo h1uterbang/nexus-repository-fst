@@ -210,7 +210,7 @@ export function HomeClient({
             }`}
           >
             <span className="hero-title-line">{t('home.headlineLead')}</span>
-            <em className="hero-title-serif-accent hero-title-serif-accent--desktop">
+            <span className="hero-title-serif-accent hero-title-serif-accent--desktop">
               <RotatingTextContainer
                 key={`desktop-${lang}`}
                 text={phrases}
@@ -222,12 +222,12 @@ export function HomeClient({
               >
                 <RotatingText className="hero-title-serif-rotating" />
               </RotatingTextContainer>
-            </em>
+            </span>
             <span className="hero-title-mobile-line2">
               <span className="hero-title-mobile-prep">
                 {t('home.headlineMobilePreposition')}
               </span>
-              <em className="hero-title-serif-accent hero-title-serif-mobile">
+              <span className="hero-title-serif-accent hero-title-serif-mobile">
                 <RotatingTextContainer
                   key={`mobile-${lang}`}
                   text={mobilePhrases}
@@ -239,7 +239,7 @@ export function HomeClient({
                 >
                   <RotatingText className="hero-title-serif-rotating" />
                 </RotatingTextContainer>
-              </em>
+              </span>
             </span>
           </h1>
 

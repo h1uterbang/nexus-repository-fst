@@ -15,7 +15,7 @@ export interface CountingNumberProps {
 
 export function CountingNumber({
   value,
-  duration = 1.1,
+  duration = 0.5,
   delay = 0,
   formatter,
   className,

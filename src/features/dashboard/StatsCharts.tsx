@@ -6,6 +6,8 @@ import { useRouter } from 'next/navigation';
 import { useTranslation } from 'react-i18next';
 import { motion, useReducedMotion } from 'motion/react';
 import { Card, CountingNumber } from '@/components/ui';
+import { useRubberBand } from '@/hooks/useRubberBand';
+import { useSlidingTabIndicator } from '@/hooks/useSlidingTabIndicator';
 import { CATEGORIES, type SupportedLang } from '@/lib/constants';
 import { formatNumber } from '@/lib/format';
 import type { DocumentCategory, DocumentStat, StudyProgram } from '@/types';
@@ -67,6 +69,9 @@ export function StatsCharts({ stats, programs, emptySlot }: StatsChartsProps) {
   const [hoveredSegment, setHoveredSegment] = React.useState<string | null>(null);
   const [activeTab, setActiveTab] = React.useState<'all' | 'category' | 'program' | 'stacked'>('all');
   const [isTouchOrMobile, setIsTouchOrMobile] = React.useState(false);
+  const tabsRef = React.useRef<HTMLDivElement>(null);
+  const tabIndicatorStyle = useSlidingTabIndicator(tabsRef, activeTab);
+  useRubberBand(tabsRef, 'x');
 
   const clearAllSelections = React.useCallback(() => {
     setActiveCategory(null);
@@ -214,7 +219,12 @@ export function StatsCharts({ stats, programs, emptySlot }: StatsChartsProps) {
   return (
     <div className="dashboard-stack">
       {/* Navigasi Cepat Diagram */}
-      <div className="chart-tabs-bar" role="tablist" aria-label={t('pages.dashboardTitle')}>
+      <div
+        ref={tabsRef}
+        className="chart-tabs-bar"
+        role="tablist"
+        aria-label={t('pages.dashboardTitle')}
+      >
         {(
           [
             { id: 'all', label: t('dashboard.tabAll'), shortLabel: t('dashboard.tabAll') },
@@ -250,6 +260,7 @@ export function StatsCharts({ stats, programs, emptySlot }: StatsChartsProps) {
             <span className="chart-tab-label-mobile">{tab.shortLabel}</span>
           </button>
         ))}
+        <span className="tab-sliding-indicator" style={tabIndicatorStyle} aria-hidden="true" />
       </div>
 
       {/* Baris Pertama Diagram: Donut Chart (Kiri) + Vertical Bar Chart (Kanan) */}

@@ -16,11 +16,12 @@ import {
   Users,
   X,
 } from '@/components/animate-ui/icons';
-import { Badge, Input, Select, Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui';
+import { Badge, CustomSelect, Input, Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui';
 import { RequireAuth, useAuth } from '@/features/auth';
 import { catalogService } from '@/features/catalog/catalogService';
 import { documentService } from '@/features/documents/documentService';
 import { validatePdf } from '@/features/documents/storageService';
+import { useRubberBand } from '@/hooks/useRubberBand';
 import { CATEGORIES, type SupportedLang } from '@/lib/constants';
 import type { DocumentCategory, DocumentRow, StudyProgram } from '@/types';
 
@@ -28,6 +29,7 @@ const YEARS = [2026, 2025, 2024, 2023, 2022, 2021, 2020];
 const MAX_ABSTRACT_CHARS = 2000;
 
 type WizardStep = 1 | 2 | 3;
+type SubmitStage = 'idle' | 'validating' | 'uploading' | 'saving';
 
 interface FieldErrors {
   title?: string;
@@ -48,6 +50,8 @@ export default function UnggahKaryaPage() {
   const router = useRouter();
   const [, startTransition] = React.useTransition();
   const { user, profile, isAdmin } = useAuth();
+  const pillChipsRef = React.useRef<HTMLDivElement>(null);
+  useRubberBand(pillChipsRef, 'x');
   const lang = (i18n.language?.slice(0, 2) || 'id') as SupportedLang;
 
   const [currentStep, setCurrentStep] = React.useState<WizardStep>(1);
@@ -67,6 +71,7 @@ export default function UnggahKaryaPage() {
   const [fieldErrors, setFieldErrors] = React.useState<FieldErrors>({});
   const [submitError, setSubmitError] = React.useState<string | null>(null);
   const [submitting, setSubmitting] = React.useState(false);
+  const [submitStage, setSubmitStage] = React.useState<SubmitStage>('idle');
   const [submittedDoc, setSubmittedDoc] = React.useState<DocumentRow | null>(null);
 
   const fileInputRef = React.useRef<HTMLInputElement>(null);
@@ -262,8 +267,25 @@ export default function UnggahKaryaPage() {
     }
 
     setSubmitting(true);
+    setSubmitStage('validating');
     setSubmitError(null);
     try {
+      if (pdfFile) {
+        const status = await validatePdf(pdfFile);
+        if (status !== 'ok') {
+          setFieldErrors((prev) => ({
+            ...prev,
+            pdf:
+              status === 'empty'
+                ? 'upload.errors.pdfEmpty'
+                : status === 'tooLarge'
+                  ? 'upload.errors.pdfTooLarge'
+                  : 'upload.errors.pdfInvalid',
+          }));
+          setCurrentStep(2);
+          return;
+        }
+      }
       const created = await documentService.createDocument(
         {
           title: title.trim(),
@@ -276,13 +298,17 @@ export default function UnggahKaryaPage() {
           status: 'pending',
         },
         user.id,
-        pdfFile
+        pdfFile,
+        {
+          onStageChange: (stage) => setSubmitStage(stage),
+        }
       );
       setSubmittedDoc(created);
     } catch {
       setSubmitError('auth.errors.unknown');
     } finally {
       setSubmitting(false);
+      setSubmitStage('idle');
     }
   };
 
@@ -301,7 +327,7 @@ export default function UnggahKaryaPage() {
         <header className="wizard-editorial-header">
           <h1 className="dashboard-editorial-title">
             <span>{t('upload.editorialLead')}</span>{' '}
-            <em className="dashboard-editorial-accent">{t('upload.editorialAccent')}</em>
+            <span className="dashboard-editorial-accent">{t('upload.editorialAccent')}</span>
           </h1>
           {!submittedDoc && (
             <p className="dashboard-subtitle">{t('upload.subtitle')}</p>
@@ -471,7 +497,7 @@ export default function UnggahKaryaPage() {
 
                         <div className="field">
                           <span className="field-label">{t('upload.categoryLabel')}</span>
-                          <div className="wizard-pill-chips" role="radiogroup">
+                          <div ref={pillChipsRef} className="wizard-pill-chips" role="radiogroup">
                             {CATEGORIES.map((cat) => {
                               const selected = category === cat;
                               return (
@@ -493,9 +519,10 @@ export default function UnggahKaryaPage() {
                         </div>
 
                         <div className="wizard-row-program-year">
-                          <Select
+                          <CustomSelect
                             label={t('upload.programLabel')}
                             value={studyProgram}
+                            placeholder={t('upload.programPlaceholder')}
                             options={[
                               { value: '', label: t('upload.programPlaceholder') },
                               ...programs.map((prog) => ({
@@ -503,17 +530,17 @@ export default function UnggahKaryaPage() {
                                 label: lang === 'en' ? prog.name_en : prog.name_id,
                               })),
                             ]}
-                            onChange={(e) => setStudyProgram(e.target.value)}
+                            onChange={setStudyProgram}
                           />
 
-                          <Select
+                          <CustomSelect
                             label={t('upload.yearLabel')}
                             value={year}
                             options={YEARS.map((y) => ({
                               value: String(y),
                               label: String(y),
                             }))}
-                            onChange={(e) => setYear(e.target.value)}
+                            onChange={setYear}
                           />
                         </div>
                       </div>
@@ -882,6 +909,59 @@ export default function UnggahKaryaPage() {
                 )}
               </div>
 
+              {/* Step-by-Step Upload Progress (Labor Illusion) */}
+              {submitting && submitStage !== 'idle' && (
+                <div
+                  role="status"
+                  aria-live="polite"
+                  style={{
+                    display: 'flex',
+                    flexWrap: 'wrap',
+                    gap: 'var(--space-3)',
+                    alignItems: 'center',
+                    padding: 'var(--space-3) var(--space-4)',
+                    marginBottom: 'var(--space-3)',
+                    borderRadius: 'var(--radius-lg)',
+                    backgroundColor: 'var(--color-muted)',
+                    border: '1px solid var(--color-border)',
+                    fontSize: 'var(--font-size-sm)',
+                  }}
+                >
+                  {(['validating', 'uploading', 'saving'] as const).map((stage) => {
+                    const order = { validating: 0, uploading: 1, saving: 2 };
+                    const currentIdx = order[submitStage];
+                    const stageIdx = order[stage];
+                    const isDone = stageIdx < currentIdx;
+                    const isCurrent = stageIdx === currentIdx;
+                    return (
+                      <span
+                        key={stage}
+                        style={{
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          gap: 'var(--space-1)',
+                          fontWeight: isCurrent
+                            ? 'var(--font-weight-semibold)'
+                            : 'var(--font-weight-normal)',
+                          color: isDone
+                            ? 'var(--color-success)'
+                            : isCurrent
+                              ? 'var(--color-primary)'
+                              : 'var(--color-muted-foreground)',
+                        }}
+                      >
+                        {isDone ? (
+                          <Check size={14} aria-hidden="true" />
+                        ) : isCurrent ? (
+                          <Loader2 size={14} className="animate-spin" aria-hidden="true" />
+                        ) : null}
+                        <span>{t(`upload.stages.${stage}`)}</span>
+                      </span>
+                    );
+                  })}
+                </div>
+              )}
+
               {/* Inline Card Action Footer */}
               <footer className="wizard-footer">
                 <div className="wizard-reassurance">
@@ -895,7 +975,13 @@ export default function UnggahKaryaPage() {
                     className={`wizard-btn-secondary${currentStep > 1 ? ' is-prev' : ''}`}
                     onClick={handleBack}
                   >
-                    <span>{currentStep === 1 ? t('common.cancel') : t('common.previous')}</span>
+                    <span>
+                      {currentStep === 1
+                        ? t('common.cancel')
+                        : currentStep === 2
+                          ? t('upload.wizard.prevStep1')
+                          : t('upload.wizard.prevStep2')}
+                    </span>
                   </button>
 
                   {currentStep < 3 ? (
@@ -921,9 +1007,11 @@ export default function UnggahKaryaPage() {
                         <Loader2 size={16} className="animate-spin" aria-hidden="true" />
                       )}
                       <span>
-                        {submitting
-                          ? t('upload.uploading')
-                          : t('upload.submitButton')}
+                        {submitting && submitStage !== 'idle'
+                          ? t(`upload.stages.${submitStage}`)
+                          : submitting
+                            ? t('upload.uploading')
+                            : t('upload.submitButton')}
                       </span>
                     </button>
                   )}

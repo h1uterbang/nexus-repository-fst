@@ -9,6 +9,17 @@
   background: rgba(15, 23, 42, 0.56);
 }
 
+@keyframes modalPanelIn {
+  from {
+    opacity: 0;
+    transform: scale(0.92);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
 .panel {
   width: calc(100% - 24px);
   max-width: 620px;
@@ -21,6 +32,10 @@
   background: var(--color-card);
   color: var(--color-foreground);
   box-shadow: 0 24px 48px rgba(15, 23, 42, 0.16);
+  overscroll-behavior: contain;
+  filter: none;
+  transform-origin: center center;
+  animation: modalPanelIn 180ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .header {
@@ -48,10 +63,10 @@
 }
 
 .titleAccent {
-  font-family: var(--font-serif-editorial), Georgia, serif;
-  font-style: italic;
-  font-weight: var(--font-weight-normal);
-  letter-spacing: -0.01em;
+  font-family: inherit;
+  font-style: normal;
+  font-weight: var(--font-weight-bold);
+  letter-spacing: inherit;
   color: var(--color-royal-avatar);
 }
 
@@ -164,28 +179,44 @@
 .textarea {
   width: 100%;
   font-family: inherit;
-  font-size: var(--font-size-base);
-  color: var(--color-gray-900);
-  background: var(--color-card);
-  border: 1px solid var(--color-gray-300);
+  font-size: 14px;
+  color: #0F172A;
+  background: #F8FAFC;
+  border: 1px solid #CBD5E1;
   border-radius: 10px;
   transition:
-    border-color var(--duration-fast) var(--ease-out),
-    box-shadow var(--duration-fast) var(--ease-out);
+    border-color 160ms ease,
+    background-color 160ms ease,
+    box-shadow 160ms ease;
 }
 
-@media (min-width: 641px) {
-  .input,
-  .select,
-  .textarea {
-    font-size: var(--font-size-sm);
-  }
+.input::placeholder,
+.textarea::placeholder {
+  color: #94A3B8;
+}
+
+.input:hover:not(:disabled),
+.select:hover:not(:disabled),
+.textarea:hover:not(:disabled) {
+  border-color: #94A3B8;
+  background-color: #FFFFFF;
 }
 
 .input,
 .select {
-  min-height: 42px;
-  padding: 0 12px;
+  min-height: 44px;
+  padding: 10px 14px;
+}
+
+.input[type="number"] {
+  appearance: textfield;
+  -moz-appearance: textfield;
+}
+
+.input[type="number"]::-webkit-outer-spin-button,
+.input[type="number"]::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
 }
 
 .select {
@@ -198,17 +229,20 @@
 }
 
 .textarea {
-  padding: 10px 12px;
+  padding: 10px 14px;
   line-height: var(--leading-normal);
   resize: vertical;
   min-height: 96px;
 }
 
 .input:focus,
+.input:focus-visible,
 .select:focus,
-.textarea:focus {
+.textarea:focus,
+.textarea:focus-visible {
   outline: none;
-  border-color: var(--color-royal-avatar);
+  border-color: #2B6097;
+  background-color: #FFFFFF;
   box-shadow: 0 0 0 3px rgba(43, 96, 151, 0.14);
 }
 

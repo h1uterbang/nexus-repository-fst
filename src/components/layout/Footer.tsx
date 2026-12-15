@@ -88,29 +88,47 @@ export function Footer() {
           </div>
 
           <nav className="footer-mobile-links" aria-label={t('app.name')}>
-            <Link href="/publikasi" className="footer-mobile-link">
-              {t('nav.catalog')}
-            </Link>
-            <Link href="/unggah" className="footer-mobile-link">
-              {t('footer.linkUpload')}
-            </Link>
-            <Link href="/koleksi" className="footer-mobile-link">
-              {t('footer.linkBookmarks')}
-            </Link>
-            <Link href="/metrik" className="footer-mobile-link">
-              {t('footer.linkMetrics')}
-            </Link>
-            <Link href="/publikasi" className="footer-mobile-link">
-              {t('footer.legalAccess')}
-            </Link>
-            <a
-              href="https://layanan-fst.uinjakarta.id/"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="footer-mobile-link"
-            >
-              {t('footer.legalHelp')}
-            </a>
+            <div className="footer-mobile-col">
+              <h3 className="footer-mobile-col-title">{t('footer.colRepo')}</h3>
+              <ul className="footer-mobile-col-list">
+                <li>
+                  <Link href="/" className="footer-mobile-link">
+                    {t('footer.linkHome')}
+                  </Link>
+                </li>
+                <li>
+                  <Link href="/publikasi" className="footer-mobile-link">
+                    {t('footer.linkCatalog')}
+                  </Link>
+                </li>
+                <li>
+                  <Link href="/metrik" className="footer-mobile-link">
+                    {t('footer.linkMetrics')}
+                  </Link>
+                </li>
+              </ul>
+            </div>
+
+            <div className="footer-mobile-col">
+              <h3 className="footer-mobile-col-title">{t('footer.colAcademic')}</h3>
+              <ul className="footer-mobile-col-list">
+                <li>
+                  <Link href="/unggah" className="footer-mobile-link">
+                    {t('footer.linkUpload')}
+                  </Link>
+                </li>
+                <li>
+                  <Link href="/koleksi" className="footer-mobile-link">
+                    {t('footer.linkBookmarks')}
+                  </Link>
+                </li>
+                <li>
+                  <Link href="/login" className="footer-mobile-link">
+                    {t('footer.linkAuth')}
+                  </Link>
+                </li>
+              </ul>
+            </div>
           </nav>
 
           <nav className="footer-columns" aria-label={t('app.name')}>

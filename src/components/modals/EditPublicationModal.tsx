@@ -3,9 +3,11 @@
 import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { AlertCircle, FileText, UploadCloud, X } from '@/components/animate-ui/icons';
-import { Button, Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui';
+import { Button, CustomSelect, Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui';
 import { validatePdf } from '@/features/documents/storageService';
+import { useRubberBand } from '@/hooks/useRubberBand';
 import { CATEGORIES, type SupportedLang } from '@/lib/constants';
+import { computeRelativeTransformOrigin, type PopupOrigin } from '@/lib/motion/origin';
 import { MAX_ABSTRACT_LENGTH, MAX_TITLE_LENGTH } from '@/lib/security';
 import type { DocumentCategory, DocumentRow, StudyProgram } from '@/types';
 import styles from './EditPublicationModal.module.css';
@@ -26,6 +28,7 @@ export interface EditPublicationModalProps {
   doc: DocumentRow | null;
   programs: StudyProgram[];
   busy?: boolean;
+  origin?: PopupOrigin | null;
   onClose: () => void;
   onSave: (payload: EditPublicationSavePayload) => Promise<void>;
 }
@@ -42,12 +45,22 @@ export function EditPublicationModal({
   doc,
   programs,
   busy = false,
+  origin = null,
   onClose,
   onSave,
 }: EditPublicationModalProps) {
   const { t, i18n } = useTranslation();
   const lang = (i18n.language?.slice(0, 2) || 'id') as SupportedLang;
   const fileInputRef = React.useRef<HTMLInputElement>(null);
+  const panelRef = React.useRef<HTMLDivElement>(null);
+  const bodyRef = React.useRef<HTMLDivElement>(null);
+
+  useRubberBand(bodyRef, 'y');
+
+  React.useLayoutEffect(() => {
+    if (!open || !panelRef.current) return;
+    panelRef.current.style.transformOrigin = computeRelativeTransformOrigin(panelRef.current, origin);
+  }, [open, origin]);
 
   const [title, setTitle] = React.useState('');
   const [category, setCategory] = React.useState<DocumentCategory>('Jurnal');
@@ -77,7 +90,7 @@ export function EditPublicationModal({
   React.useEffect(() => {
     if (!open) return;
     const handleEsc = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && !busy) onClose();
+      if (e.key === 'Escape' && !e.defaultPrevented && !busy) onClose();
     };
     window.addEventListener('keydown', handleEsc);
     return () => window.removeEventListener('keydown', handleEsc);
@@ -153,14 +166,14 @@ export function EditPublicationModal({
         if (e.target === e.currentTarget && !busy) onClose();
       }}
     >
-      <div className={styles.panel}>
+      <div ref={panelRef} className={styles.panel}>
         <header className={styles.header}>
           <div className={styles.headerCopy}>
             <h2 id="edit-pub-modal-title" className={styles.title}>
               <span>{t(mode === 'admin' ? 'admin.editModalLead' : 'admin.reviseModalLead')}</span>{' '}
-              <em className={styles.titleAccent}>
+              <span className={styles.titleAccent}>
                 {t(mode === 'admin' ? 'admin.editModalAccent' : 'admin.reviseModalAccent')}
-              </em>
+              </span>
             </h2>
             <p className={styles.subtitle}>
               {t(mode === 'admin' ? 'admin.editModalSubtitle' : 'admin.reviseModalSubtitle')}
@@ -186,7 +199,7 @@ export function EditPublicationModal({
         </header>
 
         <form className={styles.form} onSubmit={handleSubmit} noValidate>
-          <div className={styles.body}>
+          <div ref={bodyRef} className={styles.body}>
             {showFeedbackBanner && (
               <div className={styles.feedbackBanner} role="note">
                 <AlertCircle size={18} className={styles.feedbackIcon} aria-hidden="true" />
@@ -216,41 +229,29 @@ export function EditPublicationModal({
             </div>
 
             <div className={styles.gridTwo}>
-              <div className={styles.fieldGroup}>
-                <label htmlFor="edit-pub-category" className={styles.label}>
-                  {t('documents.form.category')}
-                </label>
-                <select
-                  id="edit-pub-category"
-                  className={styles.select}
-                  value={category}
-                  onChange={(e) => setCategory(e.target.value as DocumentCategory)}
-                >
-                  {CATEGORIES.map((c) => (
-                    <option key={c} value={c}>
-                      {t(`category.${c}`)}
-                    </option>
-                  ))}
-                </select>
-              </div>
+              <CustomSelect
+                id="edit-pub-category"
+                label={t('documents.form.category')}
+                labelClassName={styles.label}
+                value={category}
+                options={CATEGORIES.map((c) => ({
+                  value: c,
+                  label: t(`category.${c}`),
+                }))}
+                onChange={(val) => setCategory(val as DocumentCategory)}
+              />
 
-              <div className={styles.fieldGroup}>
-                <label htmlFor="edit-pub-program" className={styles.label}>
-                  {t('documents.form.program')}
-                </label>
-                <select
-                  id="edit-pub-program"
-                  className={styles.select}
-                  value={studyProgram}
-                  onChange={(e) => setStudyProgram(e.target.value)}
-                >
-                  {programs.map((p) => (
-                    <option key={p.code} value={p.code}>
-                      {lang === 'en' ? p.name_en : p.name_id}
-                    </option>
-                  ))}
-                </select>
-              </div>
+              <CustomSelect
+                id="edit-pub-program"
+                label={t('documents.form.program')}
+                labelClassName={styles.label}
+                value={studyProgram}
+                options={programs.map((p) => ({
+                  value: p.code,
+                  label: lang === 'en' ? p.name_en : p.name_id,
+                }))}
+                onChange={setStudyProgram}
+              />
             </div>
 
             <div className={styles.gridTwo}>

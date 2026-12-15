@@ -4,7 +4,7 @@ import React from 'react';
 import { useRouter } from 'next/navigation';
 import { useTranslation } from 'react-i18next';
 import { z } from 'zod';
-import { Button, Card, Input, Select } from '@/components/ui';
+import { Button, Card, CustomSelect, Input } from '@/components/ui';
 import { useAuth } from '@/features/auth';
 import { catalogService } from '@/features/catalog/catalogService';
 import { CATEGORIES, DOCUMENT_STATUSES, isMockUiEnabled, type SupportedLang } from '@/lib/constants';
@@ -170,27 +170,27 @@ export function DocumentForm({ initialDoc }: DocumentFormProps) {
           onChange={(e) => setKeywords(e.target.value)}
         />
 
-        <Select
+        <CustomSelect
           label={t('documents.form.category')}
           value={category}
-          onChange={(e) => setCategory(e.target.value as DocumentCategory)}
+          onChange={(val) => setCategory(val as DocumentCategory)}
           options={CATEGORIES.map((c) => ({ value: c, label: t(`category.${c}`) }))}
         />
 
-        <Select
+        <CustomSelect
           label={t('documents.form.program')}
           value={studyProgram}
-          onChange={(e) => setStudyProgram(e.target.value)}
+          onChange={setStudyProgram}
           options={programs.map((p) => ({
             value: p.code,
             label: lang === 'en' ? p.name_en : p.name_id,
           }))}
         />
 
-        {initialDoc ? <Select
+        {initialDoc ? <CustomSelect
           label={t('documents.form.status')}
           value={status}
-          onChange={(e) => setStatus(e.target.value as DocumentStatus)}
+          onChange={(val) => setStatus(val as DocumentStatus)}
           options={[...DOCUMENT_STATUSES, 'pending', ...(initialDoc.status === 'rejected' ? ['rejected'] : [])].map((s) => ({ value: s, label: t(`status.${s}`) }))}
         /> : <p>{t('documents.form.status')} - {t('status.pending')}</p>}
 

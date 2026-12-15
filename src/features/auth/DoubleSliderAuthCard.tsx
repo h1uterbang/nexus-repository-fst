@@ -4,6 +4,7 @@ import React from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useTranslation } from 'react-i18next';
+import { AlertCircle } from 'lucide-react';
 import { ChevronRight, Eye, EyeOff, GoogleIcon, Loader2 } from '@/components/animate-ui/icons';
 import { z } from 'zod';
 import LiquidChrome from '@/components/LiquidChrome';
@@ -87,8 +88,11 @@ export function DoubleSliderAuthCard({ initialMode = 'login' }: DoubleSliderAuth
     initialMode === 'register' ? 'form' : 'welcome'
   );
   const [isMobileViewport, setIsMobileViewport] = React.useState<boolean | null>(null);
-  const nextParam = searchParams?.get('next');
-  const nextUrl = nextParam && nextParam.startsWith('/') ? nextParam : '/';
+  const nextParam = searchParams?.get('redirect') ?? searchParams?.get('next');
+  const nextUrl =
+    nextParam && nextParam.startsWith('/') && !nextParam.startsWith('//')
+      ? nextParam
+      : '/';
 
   // Login state
   const [loginEmail, setLoginEmail] = React.useState('');
@@ -99,7 +103,7 @@ export function DoubleSliderAuthCard({ initialMode = 'login' }: DoubleSliderAuth
     email?: string;
     password?: string;
   }>({});
-  const [loginErrorCode, setLoginErrorCode] = React.useState<string | null>(null);
+  const [errorTriggerCount, setErrorTriggerCount] = React.useState(0);
   const [forgotPasswordOpen, setForgotPasswordOpen] = React.useState(false);
   const [loginSubmitting, setLoginSubmitting] = React.useState(false);
 
@@ -113,9 +117,7 @@ export function DoubleSliderAuthCard({ initialMode = 'login' }: DoubleSliderAuth
     email?: string;
     password?: string;
   }>({});
-  const [regErrorCode, setRegErrorCode] = React.useState<string | null>(null);
   const [checkEmailNotice, setCheckEmailNotice] = React.useState(false);
-  const [registerSuccessNotice, setRegisterSuccessNotice] = React.useState(false);
   const [regSubmitting, setRegSubmitting] = React.useState(false);
 
   // Google OAuth state
@@ -145,11 +147,8 @@ export function DoubleSliderAuthCard({ initialMode = 'login' }: DoubleSliderAuth
       document.activeElement.blur();
     }
     setMode(nextMode);
-    setLoginErrorCode(null);
-    setRegErrorCode(null);
-    if (nextMode === 'register') {
-      setRegisterSuccessNotice(false);
-    }
+    setLoginFieldErrors({});
+    setRegFieldErrors({});
     setForgotPasswordOpen(false);
     if (typeof window !== 'undefined') {
       const suffix = nextParam ? `?next=${encodeURIComponent(nextParam)}` : '';
@@ -162,8 +161,8 @@ export function DoubleSliderAuthCard({ initialMode = 'login' }: DoubleSliderAuth
   }
 
   async function handleGoogleSignIn() {
-    setLoginErrorCode(null);
-    setRegErrorCode(null);
+    setLoginFieldErrors({});
+    setRegFieldErrors({});
     setGoogleSubmitting(true);
     try {
       const result = await authService.signInWithGoogle(nextUrl);
@@ -173,10 +172,11 @@ export function DoubleSliderAuthCard({ initialMode = 'login' }: DoubleSliderAuth
     } catch (err) {
       const code = err instanceof AppError ? err.code : 'auth.errors.unknown';
       if (mode === 'login') {
-        setLoginErrorCode(code);
+        setLoginFieldErrors({ password: code });
       } else {
-        setRegErrorCode(code);
+        setRegFieldErrors({ password: code });
       }
+      setErrorTriggerCount((prev) => prev + 1);
       setGoogleSubmitting(false);
     }
   }
@@ -184,10 +184,8 @@ export function DoubleSliderAuthCard({ initialMode = 'login' }: DoubleSliderAuth
   async function handleLoginSubmit(e: React.FormEvent) {
     e.preventDefault();
     if (anySubmitting) return;
-    setLoginErrorCode(null);
     setLoginFieldErrors({});
     setForgotPasswordOpen(false);
-    setRegisterSuccessNotice(false);
 
     const parsed = loginSchema.safeParse({ email: loginEmail, password: loginPassword });
     if (!parsed.success) {
@@ -201,6 +199,7 @@ export function DoubleSliderAuthCard({ initialMode = 'login' }: DoubleSliderAuth
         }
       }
       setLoginFieldErrors(nextErrors);
+      setErrorTriggerCount((prev) => prev + 1);
       return;
     }
 
@@ -209,7 +208,9 @@ export function DoubleSliderAuthCard({ initialMode = 'login' }: DoubleSliderAuth
       await authService.signIn({ ...parsed.data, mockRole: 'user' });
       router.replace(nextUrl);
     } catch (err) {
-      setLoginErrorCode(err instanceof AppError ? err.code : 'auth.errors.unknown');
+      const code = err instanceof AppError ? err.code : 'auth.errors.unknown';
+      setLoginFieldErrors({ password: code });
+      setErrorTriggerCount((prev) => prev + 1);
     } finally {
       setLoginSubmitting(false);
     }
@@ -218,7 +219,6 @@ export function DoubleSliderAuthCard({ initialMode = 'login' }: DoubleSliderAuth
   async function handleRegisterSubmit(e: React.FormEvent) {
     e.preventDefault();
     if (anySubmitting) return;
-    setRegErrorCode(null);
     setRegFieldErrors({});
     setCheckEmailNotice(false);
 
@@ -241,6 +241,7 @@ export function DoubleSliderAuthCard({ initialMode = 'login' }: DoubleSliderAuth
         }
       }
       setRegFieldErrors(nextErrors);
+      setErrorTriggerCount((prev) => prev + 1);
       return;
     }
 
@@ -256,16 +257,26 @@ export function DoubleSliderAuthCard({ initialMode = 'login' }: DoubleSliderAuth
         setRegPassword('');
         setLoginEmail(parsed.data.email);
         setLoginPassword('');
-        setRegisterSuccessNotice(true);
         setMobileStep('form');
         switchMode('login');
       }
     } catch (err) {
-      setRegErrorCode(err instanceof AppError ? err.code : 'auth.errors.unknown');
+      const code = err instanceof AppError ? err.code : 'auth.errors.unknown';
+      if (code === 'auth.errors.emailTaken' || code === 'auth.errors.invalidEmail') {
+        setRegFieldErrors({ email: code });
+      } else {
+        setRegFieldErrors({ password: code });
+      }
+      setErrorTriggerCount((prev) => prev + 1);
     } finally {
       setRegSubmitting(false);
     }
   }
+
+  const getShakeClass = (hasError: boolean) => {
+    if (!hasError || errorTriggerCount === 0) return '';
+    return errorTriggerCount % 2 === 1 ? styles.inputWrapShake : styles.inputWrapShakeAlt;
+  };
 
   const isLogin = mode === 'login';
   const anySubmitting = loginSubmitting || regSubmitting || googleSubmitting;
@@ -355,35 +366,43 @@ export function DoubleSliderAuthCard({ initialMode = 'login' }: DoubleSliderAuth
                 <p className={styles.formSubtitle}>{t('auth.loginPanelSubtitle')}</p>
               </div>
 
-              {registerSuccessNotice && (
-                <p className={styles.alertSuccess} role="status">
-                  {t('auth.accountCreated')}
-                </p>
-              )}
-
               <form onSubmit={handleLoginSubmit} noValidate className={styles.form}>
                 <div className={styles.fieldGroup}>
                   <label htmlFor="login-email" className={styles.fieldLabel}>
                     {t('auth.email')}
                   </label>
-                  <div className={styles.inputWrap}>
+                  <div className={`${styles.inputWrap} ${getShakeClass(Boolean(loginFieldErrors.email))}`}>
                     <input
                       id="login-email"
                       type="email"
                       autoComplete="email"
                       placeholder={t('auth.emailPlaceholder')}
                       value={loginEmail}
-                      onChange={(e) => setLoginEmail(e.target.value)}
+                      onChange={(e) => {
+                        setLoginEmail(e.target.value);
+                        if (loginFieldErrors.email || loginFieldErrors.password === 'auth.errors.invalidCredentials') {
+                          setLoginFieldErrors((prev) => ({
+                            ...prev,
+                            email: undefined,
+                            password:
+                              prev.password === 'auth.errors.invalidCredentials'
+                                ? undefined
+                                : prev.password,
+                          }));
+                        }
+                      }}
                       tabIndex={isLogin ? 0 : -1}
                       aria-invalid={Boolean(loginFieldErrors.email)}
+                      aria-describedby={loginFieldErrors.email ? 'login-email-error' : undefined}
                       className={`${styles.inputControl} ${
                         loginFieldErrors.email ? styles.inputControlError : ''
                       }`}
                     />
                   </div>
                   {loginFieldErrors.email && (
-                    <p className={styles.fieldError} role="alert">
-                      {t(loginFieldErrors.email)}
+                    <p id="login-email-error" className={styles.fieldError} role="alert">
+                      <AlertCircle size={14} className={styles.fieldErrorIcon} aria-hidden="true" />
+                      <span>{t(loginFieldErrors.email)}</span>
                     </p>
                   )}
                 </div>
@@ -392,16 +411,22 @@ export function DoubleSliderAuthCard({ initialMode = 'login' }: DoubleSliderAuth
                   <label htmlFor="login-password" className={styles.fieldLabel}>
                     {t('auth.password')}
                   </label>
-                  <div className={styles.inputWrap}>
+                  <div className={`${styles.inputWrap} ${getShakeClass(Boolean(loginFieldErrors.password))}`}>
                     <input
                       id="login-password"
                       type={showLoginPassword ? 'text' : 'password'}
                       autoComplete="current-password"
                       placeholder={t('auth.enterPasswordHint')}
                       value={loginPassword}
-                      onChange={(e) => setLoginPassword(e.target.value)}
+                      onChange={(e) => {
+                        setLoginPassword(e.target.value);
+                        if (loginFieldErrors.password) {
+                          setLoginFieldErrors((prev) => ({ ...prev, password: undefined }));
+                        }
+                      }}
                       tabIndex={isLogin ? 0 : -1}
                       aria-invalid={Boolean(loginFieldErrors.password)}
+                      aria-describedby={loginFieldErrors.password ? 'login-password-error' : undefined}
                       className={`${styles.inputControl} ${styles.inputControlWithToggle} ${
                         loginFieldErrors.password ? styles.inputControlError : ''
                       }`}
@@ -414,6 +439,9 @@ export function DoubleSliderAuthCard({ initialMode = 'login' }: DoubleSliderAuth
                           tabIndex={isLogin ? 0 : -1}
                           className={styles.passwordToggle}
                           aria-label={
+                            showLoginPassword ? t('auth.hidePassword') : t('auth.showPassword')
+                          }
+                          title={
                             showLoginPassword ? t('auth.hidePassword') : t('auth.showPassword')
                           }
                         >
@@ -430,8 +458,9 @@ export function DoubleSliderAuthCard({ initialMode = 'login' }: DoubleSliderAuth
                     </Tooltip>
                   </div>
                   {loginFieldErrors.password && (
-                    <p className={styles.fieldError} role="alert">
-                      {t(loginFieldErrors.password)}
+                    <p id="login-password-error" className={styles.fieldError} role="alert">
+                      <AlertCircle size={14} className={styles.fieldErrorIcon} aria-hidden="true" />
+                      <span>{t(loginFieldErrors.password)}</span>
                     </p>
                   )}
                 </div>
@@ -460,12 +489,6 @@ export function DoubleSliderAuthCard({ initialMode = 'login' }: DoubleSliderAuth
                 {forgotPasswordOpen && (
                   <p className={styles.alertInfo} role="status">
                     {t('auth.forgotPasswordNotice')}
-                  </p>
-                )}
-
-                {loginErrorCode && (
-                  <p className={styles.alertError} role="alert">
-                    {t(loginErrorCode)}
                   </p>
                 )}
 
@@ -521,24 +544,31 @@ export function DoubleSliderAuthCard({ initialMode = 'login' }: DoubleSliderAuth
                       <label htmlFor="register-fullname" className={styles.fieldLabel}>
                         {t('auth.fullName')}
                       </label>
-                      <div className={styles.inputWrap}>
+                      <div className={`${styles.inputWrap} ${getShakeClass(Boolean(regFieldErrors.fullName))}`}>
                         <input
                           id="register-fullname"
                           type="text"
                           autoComplete="name"
                           placeholder={t('auth.fullNamePlaceholder')}
                           value={fullName}
-                          onChange={(e) => setFullName(e.target.value)}
+                          onChange={(e) => {
+                            setFullName(e.target.value);
+                            if (regFieldErrors.fullName) {
+                              setRegFieldErrors((prev) => ({ ...prev, fullName: undefined }));
+                            }
+                          }}
                           tabIndex={!isLogin ? 0 : -1}
                           aria-invalid={Boolean(regFieldErrors.fullName)}
+                          aria-describedby={regFieldErrors.fullName ? 'register-fullname-error' : undefined}
                           className={`${styles.inputControl} ${
                             regFieldErrors.fullName ? styles.inputControlError : ''
                           }`}
                         />
                       </div>
                       {regFieldErrors.fullName && (
-                        <p className={styles.fieldError} role="alert">
-                          {t(regFieldErrors.fullName)}
+                        <p id="register-fullname-error" className={styles.fieldError} role="alert">
+                          <AlertCircle size={14} className={styles.fieldErrorIcon} aria-hidden="true" />
+                          <span>{t(regFieldErrors.fullName)}</span>
                         </p>
                       )}
                     </div>
@@ -547,24 +577,31 @@ export function DoubleSliderAuthCard({ initialMode = 'login' }: DoubleSliderAuth
                       <label htmlFor="register-email" className={styles.fieldLabel}>
                         {t('auth.email')}
                       </label>
-                      <div className={styles.inputWrap}>
+                      <div className={`${styles.inputWrap} ${getShakeClass(Boolean(regFieldErrors.email))}`}>
                         <input
                           id="register-email"
                           type="email"
                           autoComplete="email"
                           placeholder={t('auth.emailPlaceholder')}
                           value={regEmail}
-                          onChange={(e) => setRegEmail(e.target.value)}
+                          onChange={(e) => {
+                            setRegEmail(e.target.value);
+                            if (regFieldErrors.email) {
+                              setRegFieldErrors((prev) => ({ ...prev, email: undefined }));
+                            }
+                          }}
                           tabIndex={!isLogin ? 0 : -1}
                           aria-invalid={Boolean(regFieldErrors.email)}
+                          aria-describedby={regFieldErrors.email ? 'register-email-error' : undefined}
                           className={`${styles.inputControl} ${
                             regFieldErrors.email ? styles.inputControlError : ''
                           }`}
                         />
                       </div>
                       {regFieldErrors.email && (
-                        <p className={styles.fieldError} role="alert">
-                          {t(regFieldErrors.email)}
+                        <p id="register-email-error" className={styles.fieldError} role="alert">
+                          <AlertCircle size={14} className={styles.fieldErrorIcon} aria-hidden="true" />
+                          <span>{t(regFieldErrors.email)}</span>
                         </p>
                       )}
                     </div>
@@ -573,16 +610,22 @@ export function DoubleSliderAuthCard({ initialMode = 'login' }: DoubleSliderAuth
                       <label htmlFor="register-password" className={styles.fieldLabel}>
                         {t('auth.password')}
                       </label>
-                      <div className={styles.inputWrap}>
+                      <div className={`${styles.inputWrap} ${getShakeClass(Boolean(regFieldErrors.password))}`}>
                         <input
                           id="register-password"
                           type={showRegPassword ? 'text' : 'password'}
                           autoComplete="new-password"
                           placeholder={t('auth.passwordHint')}
                           value={regPassword}
-                          onChange={(e) => setRegPassword(e.target.value)}
+                          onChange={(e) => {
+                            setRegPassword(e.target.value);
+                            if (regFieldErrors.password) {
+                              setRegFieldErrors((prev) => ({ ...prev, password: undefined }));
+                            }
+                          }}
                           tabIndex={!isLogin ? 0 : -1}
                           aria-invalid={Boolean(regFieldErrors.password)}
+                          aria-describedby={regFieldErrors.password ? 'register-password-error' : undefined}
                           className={`${styles.inputControl} ${styles.inputControlWithToggle} ${
                             regFieldErrors.password ? styles.inputControlError : ''
                           }`}
@@ -595,6 +638,9 @@ export function DoubleSliderAuthCard({ initialMode = 'login' }: DoubleSliderAuth
                               tabIndex={!isLogin ? 0 : -1}
                               className={styles.passwordToggle}
                               aria-label={
+                                showRegPassword ? t('auth.hidePassword') : t('auth.showPassword')
+                              }
+                              title={
                                 showRegPassword ? t('auth.hidePassword') : t('auth.showPassword')
                               }
                             >
@@ -611,17 +657,12 @@ export function DoubleSliderAuthCard({ initialMode = 'login' }: DoubleSliderAuth
                         </Tooltip>
                       </div>
                       {regFieldErrors.password && (
-                        <p className={styles.fieldError} role="alert">
-                          {t(regFieldErrors.password)}
+                        <p id="register-password-error" className={styles.fieldError} role="alert">
+                          <AlertCircle size={14} className={styles.fieldErrorIcon} aria-hidden="true" />
+                          <span>{t(regFieldErrors.password)}</span>
                         </p>
                       )}
                     </div>
-
-                    {regErrorCode && (
-                      <p className={styles.alertError} role="alert">
-                        {t(regErrorCode)}
-                      </p>
-                    )}
 
                     <button
                       type="submit"
@@ -633,7 +674,7 @@ export function DoubleSliderAuthCard({ initialMode = 'login' }: DoubleSliderAuth
                       {regSubmitting && (
                         <Loader2 size={18} className="animate-spin" aria-hidden="true" />
                       )}
-                      <span>{regSubmitting ? t('auth.submitting') : t('auth.tabRegister')}</span>
+                      <span>{regSubmitting ? t('auth.submitting') : t('auth.submitRegister')}</span>
                     </button>
                   </form>
 
@@ -679,8 +720,8 @@ export function DoubleSliderAuthCard({ initialMode = 'login' }: DoubleSliderAuth
                 <img
                   src="/images/logo-uin.png"
                   alt=""
-                  width={24}
-                  height={24}
+                  width={32}
+                  height={32}
                   className={styles.brandEmblem}
                 />
                 <div className={styles.brandText}>

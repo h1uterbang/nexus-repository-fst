@@ -372,11 +372,55 @@ async function dispatch(op: string, a: Record<string, unknown>) {
     case 'listAdminDocuments':
       requireAccess(admin);
       return docs.find({}, { projection }).sort({ created_at: -1 }).toArray();
+    case 'getAdminModerationBundle': {
+      requireAccess(admin);
+      const [allDocs, programs] = await Promise.all([
+        docs.find({}, { projection }).sort({ created_at: -1 }).toArray(),
+        db
+          .collection('study_programs')
+          .find({}, { projection })
+          .sort({ sort_order: 1 })
+          .toArray(),
+      ]);
+      return { docs: allDocs, programs };
+    }
     case 'listMySubmissions':
       return docs
         .find({ uploaded_by: user_id }, { projection })
         .sort({ created_at: -1 })
         .toArray();
+    case 'getMyCollectionBundle': {
+      const [submissions, bookmarks, programs] = await Promise.all([
+        docs
+          .find({ uploaded_by: user_id }, { projection })
+          .sort({ created_at: -1 })
+          .toArray(),
+        db
+          .collection('bookmarks')
+          .aggregate([
+            { $match: { user_id } },
+            { $sort: { created_at: -1 } },
+            {
+              $lookup: {
+                from: 'documents',
+                localField: 'document_id',
+                foreignField: 'id',
+                as: 'document',
+              },
+            },
+            { $unwind: '$document' },
+            { $match: { 'document.status': 'published' } },
+            { $unset: ['_id', 'document._id'] },
+          ])
+          .toArray(),
+        db
+          .collection('study_programs')
+          .find({}, { projection })
+          .sort({ sort_order: 1 })
+          .toArray(),
+      ]);
+      return { submissions, bookmarks, programs };
+    }
     case 'createDocument':
     case 'updateDocument':
     case 'deleteDocument': {
@@ -386,10 +430,11 @@ async function dispatch(op: string, a: Record<string, unknown>) {
       if (!create)
         requireAccess(
           old &&
-          (admin ||
-            (old.uploaded_by === user_id &&
-              old.status === 'rejected' &&
-              op === 'updateDocument')),
+            (admin ||
+              (old.uploaded_by === user_id &&
+                (op === 'deleteDocument' ||
+                  (op === 'updateDocument' &&
+                    (old.status === 'rejected' || old.status === 'pending'))))),
         );
       const bucket = new GridFSBucket(db);
       const condition = { id, updated_at: old?.updated_at };

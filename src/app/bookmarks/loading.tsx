@@ -5,23 +5,23 @@ export default function BookmarksLoading() {
   return (
     <div className={`container ${styles.page}`} aria-busy="true">
       <div className={styles.header}>
-        <Skeleton variant="line" height="2.5rem" width="14rem" />
+        <Skeleton variant="line" height="2.25rem" width="14rem" />
         <Skeleton variant="line" height="1rem" width="min(24rem, 90%)" />
       </div>
 
       <div className={styles.tabsBar}>
         <div className={styles.tabItem}>
-          <Skeleton variant="line" height="1rem" width="7rem" />
+          <Skeleton variant="pill" height="28px" width="7.5rem" />
           <Skeleton variant="circle" height="20px" width="20px" />
         </div>
         <div className={styles.tabItem}>
-          <Skeleton variant="line" height="1rem" width="5rem" />
+          <Skeleton variant="pill" height="28px" width="5.5rem" />
           <Skeleton variant="circle" height="20px" width="20px" />
         </div>
       </div>
 
-      <div className={styles.cardGrid}>
-        {Array.from({ length: 4 }).map((_, idx) => (
+      <div className={styles.collectionGrid}>
+        {Array.from({ length: 6 }).map((_, idx) => (
           <div key={idx} className={styles.card}>
             <div className={styles.cardTop}>
               <Skeleton variant="line" height="0.875rem" width="55%" />
