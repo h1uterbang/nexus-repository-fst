@@ -19,6 +19,7 @@ import {
   ErrorState,
   Input,
   Pagination,
+  SearchPlaceholderShimmer,
   Skeleton,
   Tooltip,
   TooltipContent,
@@ -36,6 +37,12 @@ import { storageService } from '@/features/documents/storageService';
 import { CATEGORIES, isMockUiEnabled, type SupportedLang } from '@/lib/constants';
 import { subscribeMockState } from '@/lib/mock/store';
 import { formatNumber } from '@/lib/format';
+import {
+  getMatchingCategories,
+  getMatchingProgramCodes,
+  matchesDocumentTokens,
+  tokenizeSearchQuery,
+} from '@/lib/search/searchQuery';
 import type { DocumentCategory, DocumentRow, StudyProgram } from '@/types';
 
 export interface CatalogClientProps {
@@ -103,7 +110,6 @@ export function CatalogClient({
   const currentQueryKey = `${qParam}|${catParam}|${progParam}|${yearParam}|${currentPage}`;
 
   const [searchInput, setSearchInput] = React.useState(qParam);
-  const [isMobileViewport, setIsMobileViewport] = React.useState(false);
   const [filterOpen, setFilterOpen] = React.useState(false);
   const [draftCategories, setDraftCategories] = React.useState<DocumentCategory[]>(catList);
   const [draftPrograms, setDraftPrograms] = React.useState<string[]>(progList);
@@ -114,7 +120,11 @@ export function CatalogClient({
   const [total, setTotal] = React.useState(initialTotal);
   const [loading, setLoading] = React.useState(false);
   const [error, setError] = React.useState(initialError);
+  const [suggestionsOpen, setSuggestionsOpen] = React.useState(false);
+  const [activeSuggestionIdx, setActiveSuggestionIdx] = React.useState(-1);
+  const [remoteAutocompleteDocs, setRemoteAutocompleteDocs] = React.useState<DocumentRow[]>([]);
 
+  const searchWrapperRef = React.useRef<HTMLDivElement>(null);
   const searchInputRef = React.useRef<HTMLInputElement>(null);
   const isInitialMountRef = React.useRef(true);
   const filterSwipeStartRef = React.useRef<{ y: number; time: number } | null>(null);
@@ -124,15 +134,6 @@ export function CatalogClient({
   React.useEffect(() => {
     setSearchInput(qParam);
   }, [qParam]);
-
-  React.useEffect(() => {
-    if (typeof window === 'undefined') return;
-    const mq = window.matchMedia('(max-width: 640px)');
-    const sync = () => setIsMobileViewport(mq.matches);
-    sync();
-    mq.addEventListener('change', sync);
-    return () => mq.removeEventListener('change', sync);
-  }, []);
 
   React.useEffect(() => {
     if (filterOpen) {
@@ -194,6 +195,46 @@ export function CatalogClient({
     }, 120);
     return () => window.clearTimeout(timer);
   }, [searchInput, qParam, updateUrl]);
+
+  const trimmedSearchInput = searchInput.trim();
+
+  React.useEffect(() => {
+    if (trimmedSearchInput.length < 2) {
+      setRemoteAutocompleteDocs([]);
+      return;
+    }
+    let cancelled = false;
+    const timer = window.setTimeout(() => {
+      catalogService
+        .searchDocuments({ q: trimmedSearchInput, page: 1, pageSize: 5 })
+        .then((res) => {
+          if (!cancelled) setRemoteAutocompleteDocs(res.items.slice(0, 5));
+        })
+        .catch(() => {});
+    }, 180);
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+    };
+  }, [trimmedSearchInput]);
+
+  React.useEffect(() => {
+    setActiveSuggestionIdx(-1);
+  }, [trimmedSearchInput, suggestionsOpen]);
+
+  React.useEffect(() => {
+    if (!suggestionsOpen) return;
+    const handlePointerDown = (e: PointerEvent) => {
+      if (
+        searchWrapperRef.current &&
+        !searchWrapperRef.current.contains(e.target as Node)
+      ) {
+        setSuggestionsOpen(false);
+      }
+    };
+    document.addEventListener('pointerdown', handlePointerDown);
+    return () => document.removeEventListener('pointerdown', handlePointerDown);
+  }, [suggestionsOpen]);
 
   const loadDocuments = React.useCallback(async () => {
     setLoading(true);
@@ -295,18 +336,8 @@ export function CatalogClient({
     if (!draftQ || draftQ === qParam.trim().toLowerCase()) {
       return items;
     }
-    return items.filter((doc) => {
-      const hay = [
-        doc.title,
-        doc.abstract ?? '',
-        doc.authors.join(' '),
-        doc.keywords.join(' '),
-      ]
-        .join(' ')
-        .toLowerCase();
-      return hay.includes(draftQ);
-    });
-  }, [items, searchInput, qParam]);
+    return items.filter((doc) => matchesDocumentTokens(doc, draftQ, programs));
+  }, [items, searchInput, qParam, programs]);
 
   React.useEffect(() => {
     if (!loading && total > 0 && currentPage > totalPages) {
@@ -331,6 +362,59 @@ export function CatalogClient({
     },
     [programNameMap]
   );
+
+  const autocompleteDocMatches = React.useMemo(() => {
+    if (trimmedSearchInput.length < 2) return [];
+    const seen = new Set<string>();
+    const combined: DocumentRow[] = [];
+    for (const doc of [...remoteAutocompleteDocs, ...items]) {
+      if (seen.has(doc.id)) continue;
+      if (matchesDocumentTokens(doc, trimmedSearchInput, programs)) {
+        seen.add(doc.id);
+        combined.push(doc);
+        if (combined.length >= 5) break;
+      }
+    }
+    return combined;
+  }, [trimmedSearchInput, remoteAutocompleteDocs, items, programs]);
+
+  const quickFilterSuggestions = React.useMemo(() => {
+    if (trimmedSearchInput.length < 2) return [];
+    const tokens = tokenizeSearchQuery(trimmedSearchInput);
+    const list: Array<{ kind: 'category' | 'program'; value: string; label: string }> = [];
+    const seen = new Set<string>();
+
+    for (const token of tokens) {
+      for (const cat of getMatchingCategories(token)) {
+        const key = `cat:${cat}`;
+        if (!seen.has(key)) {
+          seen.add(key);
+          list.push({
+            kind: 'category',
+            value: cat,
+            label: t('catalog.filterByType', { label: t(`category.${cat}`) }),
+          });
+        }
+      }
+      for (const code of getMatchingProgramCodes(token, programs)) {
+        const key = `prog:${code}`;
+        if (!seen.has(key) && programNameMap.has(code)) {
+          seen.add(key);
+          list.push({
+            kind: 'program',
+            value: code,
+            label: t('catalog.filterByProgram', { label: getProgramName(code) }),
+          });
+        }
+      }
+    }
+    return list.slice(0, 4);
+  }, [trimmedSearchInput, programs, programNameMap, getProgramName, t]);
+
+  const showAutocomplete =
+    suggestionsOpen &&
+    trimmedSearchInput.length >= 2 &&
+    (autocompleteDocMatches.length > 0 || quickFilterSuggestions.length > 0);
 
   const toggleCategoryImmediate = React.useCallback(
     (code: DocumentCategory) => {
@@ -562,73 +646,208 @@ export function CatalogClient({
               </TooltipContent>
             </Tooltip>
 
-            <form
-              className="catalog-search-pill"
-              role="search"
-              aria-label={t('catalog.searchLabel')}
-              onSubmit={(e) => {
-                e.preventDefault();
-                updateUrl({ q: searchInput.trim(), page: 1 });
-              }}
-            >
-              <Search size={18} className="catalog-search-pill-icon" aria-hidden="true" />
-              <label htmlFor="catalog-search-input" className="sr-only">
-                {t('catalog.searchLabel')}
-              </label>
-              <input
-                ref={searchInputRef}
-                id="catalog-search-input"
-                type="search"
-                enterKeyHint="search"
-                className="catalog-search-pill-input"
-                placeholder={
-                  isMobileViewport
-                    ? t('home.searchPlaceholderMobile')
-                    : t('catalog.searchPlaceholder')
-                }
-                value={searchInput}
-                onChange={(e) => setSearchInput(e.target.value)}
-              />
-              {searchInput.length > 0 && (
+            <div ref={searchWrapperRef} className="catalog-search-pill-wrap">
+              <form
+                className="catalog-search-pill"
+                role="search"
+                aria-label={t('catalog.searchLabel')}
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  if (suggestionsOpen && activeSuggestionIdx >= 0) {
+                    const docCount = autocompleteDocMatches.length;
+                    if (activeSuggestionIdx < docCount) {
+                      const doc = autocompleteDocMatches[activeSuggestionIdx];
+                      setSuggestionsOpen(false);
+                      startTransition(() => {
+                        router.push(`/documents/${doc.id}`);
+                      });
+                      return;
+                    }
+                    const filterItem =
+                      quickFilterSuggestions[activeSuggestionIdx - docCount];
+                    if (filterItem) {
+                      setSuggestionsOpen(false);
+                      setSearchInput('');
+                      if (filterItem.kind === 'category') {
+                        updateUrl({ q: '', category: filterItem.value, page: 1 });
+                      } else {
+                        updateUrl({ q: '', program: filterItem.value, page: 1 });
+                      }
+                      return;
+                    }
+                  }
+                  setSuggestionsOpen(false);
+                  updateUrl({ q: searchInput.trim(), page: 1 });
+                }}
+              >
+                <Search size={18} className="catalog-search-pill-icon" aria-hidden="true" />
+                <label htmlFor="catalog-search-input" className="sr-only">
+                  {t('catalog.searchLabel')}
+                </label>
+                <div className="search-input-shimmer-wrap">
+                  <input
+                    ref={searchInputRef}
+                    id="catalog-search-input"
+                    type="search"
+                    enterKeyHint="search"
+                    className="catalog-search-pill-input"
+                    aria-label={t('catalog.searchPlaceholder')}
+                    value={searchInput}
+                    autoComplete="off"
+                    aria-expanded={showAutocomplete}
+                    aria-controls="catalog-autocomplete-listbox"
+                    aria-autocomplete="list"
+                    onFocus={() => {
+                      if (trimmedSearchInput.length >= 2) setSuggestionsOpen(true);
+                    }}
+                    onChange={(e) => {
+                      const val = e.target.value;
+                      setSearchInput(val);
+                      setSuggestionsOpen(val.trim().length >= 2);
+                    }}
+                    onKeyDown={(e) => {
+                      const totalOpts =
+                        autocompleteDocMatches.length + quickFilterSuggestions.length;
+                      if (!showAutocomplete || totalOpts === 0) {
+                        if (e.key === 'Escape') setSuggestionsOpen(false);
+                        return;
+                      }
+                      if (e.key === 'ArrowDown') {
+                        e.preventDefault();
+                        setActiveSuggestionIdx((prev) => (prev + 1) % totalOpts);
+                      } else if (e.key === 'ArrowUp') {
+                        e.preventDefault();
+                        setActiveSuggestionIdx((prev) =>
+                          prev <= 0 ? totalOpts - 1 : prev - 1
+                        );
+                      } else if (e.key === 'Escape') {
+                        setSuggestionsOpen(false);
+                      }
+                    }}
+                  />
+                  <SearchPlaceholderShimmer
+                    text={t('catalog.searchPlaceholder')}
+                    visible={searchInput.length === 0}
+                  />
+                </div>
+                {searchInput.length > 0 && (
+                  <Tooltip>
+                    <TooltipTrigger asChild>
+                      <AnimateIcon animateOnHover asChild>
+                        <button
+                          type="button"
+                          className="catalog-search-clear-btn"
+                          aria-label={t('home.clearSearchTooltip')}
+                          onMouseDown={(e) => e.preventDefault()}
+                          onClick={() => {
+                            setSearchInput('');
+                            setSuggestionsOpen(false);
+                            updateUrl({ q: '', page: 1 });
+                            searchInputRef.current?.focus();
+                          }}
+                        >
+                          <X size={16} aria-hidden="true" />
+                        </button>
+                      </AnimateIcon>
+                    </TooltipTrigger>
+                    <TooltipContent side="top" sideOffset={6}>
+                      {t('home.clearSearchTooltip')}
+                    </TooltipContent>
+                  </Tooltip>
+                )}
                 <Tooltip>
                   <TooltipTrigger asChild>
                     <AnimateIcon animateOnHover asChild>
                       <button
-                        type="button"
-                        className="catalog-search-clear-btn"
-                        aria-label={t('home.clearSearchTooltip')}
-                        onClick={() => {
-                          setSearchInput('');
-                          updateUrl({ q: '', page: 1 });
-                          searchInputRef.current?.focus();
-                        }}
+                        type="submit"
+                        className="catalog-search-pill-submit"
+                        aria-label={t('home.searchButton')}
                       >
-                        <X size={16} aria-hidden="true" />
+                        <SendHorizontal size={16} aria-hidden="true" />
                       </button>
                     </AnimateIcon>
                   </TooltipTrigger>
                   <TooltipContent side="top" sideOffset={6}>
-                    {t('home.clearSearchTooltip')}
+                    {t('home.searchButton')}
                   </TooltipContent>
                 </Tooltip>
+              </form>
+
+              {showAutocomplete && (
+                <div
+                  id="catalog-autocomplete-listbox"
+                  role="listbox"
+                  aria-label={t('catalog.suggestionsAria')}
+                  className="catalog-autocomplete-popover"
+                >
+                  {autocompleteDocMatches.length > 0 && (
+                    <>
+                      <div className="catalog-autocomplete-group-label">
+                        {t('catalog.suggestionsDocs')}
+                      </div>
+                      {autocompleteDocMatches.map((doc, idx) => (
+                        <button
+                          key={doc.id}
+                          type="button"
+                          role="option"
+                          aria-selected={activeSuggestionIdx === idx}
+                          className={`catalog-autocomplete-item${
+                            activeSuggestionIdx === idx ? ' is-active' : ''
+                          }`}
+                          onMouseDown={(e) => e.preventDefault()}
+                          onClick={() => {
+                            setSuggestionsOpen(false);
+                            startTransition(() => {
+                              router.push(`/documents/${doc.id}`);
+                            });
+                          }}
+                        >
+                          <span className="catalog-autocomplete-title">{doc.title}</span>
+                          <span className="catalog-autocomplete-meta">
+                            <Badge variant="primary">{t(`category.${doc.category}`)}</Badge>
+                            {doc.year && <Badge>{doc.year}</Badge>}
+                          </span>
+                        </button>
+                      ))}
+                    </>
+                  )}
+
+                  {quickFilterSuggestions.length > 0 && (
+                    <>
+                      <div className="catalog-autocomplete-group-label">
+                        {t('catalog.suggestionsFilters')}
+                      </div>
+                      {quickFilterSuggestions.map((item, fIdx) => {
+                        const globalIdx = autocompleteDocMatches.length + fIdx;
+                        return (
+                          <button
+                            key={`${item.kind}-${item.value}`}
+                            type="button"
+                            role="option"
+                            aria-selected={activeSuggestionIdx === globalIdx}
+                            className={`catalog-autocomplete-item${
+                              activeSuggestionIdx === globalIdx ? ' is-active' : ''
+                            }`}
+                            onMouseDown={(e) => e.preventDefault()}
+                            onClick={() => {
+                              setSuggestionsOpen(false);
+                              setSearchInput('');
+                              if (item.kind === 'category') {
+                                updateUrl({ q: '', category: item.value, page: 1 });
+                              } else {
+                                updateUrl({ q: '', program: item.value, page: 1 });
+                              }
+                            }}
+                          >
+                            <span className="catalog-autocomplete-title">{item.label}</span>
+                          </button>
+                        );
+                      })}
+                    </>
+                  )}
+                </div>
               )}
-              <Tooltip>
-                <TooltipTrigger asChild>
-                  <AnimateIcon animateOnHover asChild>
-                    <button
-                      type="submit"
-                      className="catalog-search-pill-submit"
-                      aria-label={t('home.searchButton')}
-                    >
-                      <SendHorizontal size={16} aria-hidden="true" />
-                    </button>
-                  </AnimateIcon>
-                </TooltipTrigger>
-                <TooltipContent side="top" sideOffset={6}>
-                  {t('home.searchButton')}
-                </TooltipContent>
-              </Tooltip>
-            </form>
+            </div>
           </div>
 
           {hasFilters && (
@@ -715,9 +934,58 @@ export function CatalogClient({
                 description={hasFilters ? t('catalog.noResultsDesc') : t('catalog.emptyDesc')}
                 action={
                   hasFilters ? (
-                    <Button variant="secondary" onClick={resetAll}>
-                      {t('common.resetFilters')}
-                    </Button>
+                    <div className="catalog-empty-actions">
+                      <Button variant="secondary" onClick={resetAll}>
+                        {t('common.resetFilters')}
+                      </Button>
+                      <div className="catalog-recovery-wrap">
+                        <span className="catalog-recovery-label">
+                          {t('catalog.trySuggestions')}
+                        </span>
+                        <div className="catalog-recovery-chips">
+                          <button
+                            type="button"
+                            className="filter-chip"
+                            onClick={() => {
+                              setSearchInput('');
+                              updateUrl({ q: '', category: 'Jurnal', program: '', year: '', page: 1 });
+                            }}
+                          >
+                            {t('category.Jurnal')}
+                          </button>
+                          <button
+                            type="button"
+                            className="filter-chip"
+                            onClick={() => {
+                              setSearchInput('');
+                              updateUrl({ q: '', category: 'Skripsi', program: '', year: '', page: 1 });
+                            }}
+                          >
+                            {t('category.Skripsi')}
+                          </button>
+                          <button
+                            type="button"
+                            className="filter-chip"
+                            onClick={() => {
+                              setSearchInput('');
+                              updateUrl({ q: '', category: '', program: 'TI', year: '', page: 1 });
+                            }}
+                          >
+                            {getProgramName('TI')}
+                          </button>
+                          <button
+                            type="button"
+                            className="filter-chip"
+                            onClick={() => {
+                              setSearchInput('');
+                              updateUrl({ q: '', category: '', program: 'SI', year: '', page: 1 });
+                            }}
+                          >
+                            {getProgramName('SI')}
+                          </button>
+                        </div>
+                      </div>
+                    </div>
                   ) : undefined
                 }
               />

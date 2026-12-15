@@ -15,6 +15,10 @@ export { Pagination, type PaginationProps } from './Pagination';
 export { ConfirmDialog, type ConfirmDialogProps } from './ConfirmDialog';
 export { CountingNumber, type CountingNumberProps } from './CountingNumber';
 export {
+  SearchPlaceholderShimmer,
+  type SearchPlaceholderShimmerProps,
+} from './SearchPlaceholderShimmer';
+export {
   Tooltip,
   TooltipContent,
   TooltipProvider,

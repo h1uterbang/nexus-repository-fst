@@ -17,6 +17,11 @@ import {
   sanitizeKeywords,
   sanitizeText,
 } from '@/lib/security';
+import {
+  getMatchingCategories,
+  getMatchingProgramCodes,
+  tokenizeSearchQuery,
+} from '@/lib/search/searchQuery';
 import { revalidateRepositoryCache } from './revalidate';
 import { AppError } from '@/types';
 
@@ -111,10 +116,35 @@ async function dispatch(op: string, a: Record<string, unknown>) {
     if (op === 'searchDocuments') {
       const safeQuery = f.q ? sanitizeText(String(f.q), 120) : '';
       if (safeQuery) {
-        const regex = new RegExp(escapeRegExp(safeQuery), 'i');
-        match.$or = ['title', 'keywords', 'authors', 'abstract'].map((key) => ({
-          [key]: regex,
-        }));
+        const tokens = tokenizeSearchQuery(safeQuery);
+        if (tokens.length > 0) {
+          const tokenClauses = tokens.map((token) => {
+            const regex = new RegExp(escapeRegExp(token), 'i');
+            const orClauses: Document[] = [
+              'title',
+              'keywords',
+              'authors',
+              'abstract',
+              'study_program',
+              'category',
+            ].map((key) => ({
+              [key]: regex,
+            }));
+            if (/^\d{4}$/.test(token)) {
+              orClauses.push({ year: Number(token) });
+            }
+            const catMatches = getMatchingCategories(token);
+            if (catMatches.length > 0) {
+              orClauses.push({ category: { $in: catMatches } });
+            }
+            const progMatches = getMatchingProgramCodes(token);
+            if (progMatches.length > 0) {
+              orClauses.push({ study_program: { $in: progMatches } });
+            }
+            return { $or: orClauses };
+          });
+          match.$and = tokenClauses;
+        }
       }
       const size = f.pageSize ?? 20;
       return {

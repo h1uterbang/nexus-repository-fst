@@ -4,7 +4,6 @@ import React from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useTranslation } from 'react-i18next';
-import { ShimmeringText } from '@animate-ui/react/primitives/texts/shimmering';
 import {
   AnimateIcon,
   BarChart3,
@@ -32,7 +31,12 @@ export function Navbar() {
   const { t } = useTranslation();
   const pathname = usePathname() ?? '';
   const router = useRouter();
-  const { session, profile, isAdmin, signOut } = useAuth();
+  const { session, user, profile, isAdmin, signOut } = useAuth();
+  const [mounted, setMounted] = React.useState(false);
+  const effectiveSession = mounted ? session : null;
+  const effectiveUser = mounted ? user : null;
+  const effectiveProfile = mounted ? profile : null;
+  const effectiveIsAdmin = mounted ? isAdmin : false;
   const isHome = pathname === '/';
   const isLoginRoute = pathname === '/login';
   const isAuthRoute = isLoginRoute || pathname === '/register';
@@ -71,7 +75,7 @@ export function Navbar() {
       label: t('nav.dashboard'),
       aliases: ['/metrik', '/dashboard'],
     },
-    ...(isAdmin
+    ...(effectiveIsAdmin
       ? [
           {
             href: '/admin/moderasi',
@@ -90,7 +94,7 @@ export function Navbar() {
       Icon: BookOpen,
       aliases: ['/publikasi', '/documents'],
     },
-    ...(session
+    ...(effectiveSession
       ? [
           {
             href: '/unggah',
@@ -112,7 +116,7 @@ export function Navbar() {
       Icon: BarChart3,
       aliases: ['/metrik', '/dashboard'],
     },
-    ...(isAdmin
+    ...(effectiveIsAdmin
       ? [
           {
             href: '/admin/moderasi',
@@ -123,6 +127,10 @@ export function Navbar() {
         ]
       : []),
   ];
+
+  React.useEffect(() => {
+    setMounted(true);
+  }, []);
 
   React.useEffect(() => {
     setMenuOpen(false);
@@ -161,16 +169,31 @@ export function Navbar() {
     };
   }, [accountOpen]);
 
+  React.useLayoutEffect(() => {
+    if (isHome) {
+      const isAtTop = typeof window === 'undefined' || window.scrollY <= 24;
+      if (isAtTop) {
+        setPastHero(false);
+        setScrolled(false);
+      }
+    } else {
+      setPastHero(true);
+    }
+  }, [pathname, isHome]);
+
   React.useEffect(() => {
     const syncScroll = () => {
       rafIdRef.current = null;
       const currentY = Math.max(0, window.scrollY || 0);
       const delta = currentY - lastScrollY.current;
+      const isAtTop = currentY <= 24;
 
-      setScrolled(!isAuthRoute && currentY > 4);
+      setScrolled(!isAuthRoute && !isAtTop);
 
       if (!isHome) {
         setPastHero(true);
+      } else if (isAtTop) {
+        setPastHero(false);
       } else {
         const hero = document.querySelector('.hero-band');
         if (!hero) {
@@ -213,7 +236,7 @@ export function Navbar() {
         rafIdRef.current = null;
       }
     };
-  }, [pathname, isHome, isAuthRoute]);
+  }, [pathname, isHome, isAuthRoute, menuOpen]);
 
   React.useEffect(() => {
     if (!menuOpen) return;
@@ -281,14 +304,29 @@ export function Navbar() {
     router.replace('/');
   };
 
-  const fullName = profile?.full_name?.trim() || t('role.user');
+  const fullName = effectiveProfile?.full_name?.trim() || t('role.user');
+  const userEmail = (effectiveUser?.email || effectiveSession?.user?.email || '').trim();
+  const inferredRole = React.useMemo(() => {
+    if (effectiveIsAdmin || effectiveProfile?.role === 'admin') return t('role.admin');
+    const lowerEmail = userEmail.toLowerCase();
+    if (lowerEmail.endsWith('@mhs.uinjkt.ac.id')) return t('role.student');
+    if (lowerEmail.endsWith('@uinjkt.ac.id')) return t('role.lecturer');
+    return null;
+  }, [effectiveIsAdmin, effectiveProfile?.role, userEmail, t]);
+
+  const profileSubtitle = React.useMemo(() => {
+    if (inferredRole && userEmail) return `${inferredRole} · ${userEmail}`;
+    if (inferredRole) return inferredRole;
+    return userEmail || t('nav.memberCaption');
+  }, [inferredRole, userEmail, t]);
+
   const initials = React.useMemo(() => {
-    const name = profile?.full_name?.trim();
+    const name = effectiveProfile?.full_name?.trim();
     if (!name) return '';
     const parts = name.split(/\s+/).filter(Boolean);
     if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
     return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
-  }, [profile?.full_name]);
+  }, [effectiveProfile?.full_name]);
 
   const surface = isAuthRoute ? 'dark' : isHome && !pastHero ? 'dark' : 'light';
 
@@ -322,30 +360,7 @@ export function Navbar() {
               alt=""
               className="hero-top-logo"
             />
-            <span className="hero-top-brand-title">
-              {isLoginRoute ? (
-                t('app.name')
-              ) : isAuthRoute ? (
-                <ShimmeringText
-                  text={t('app.name')}
-                  duration={1.6}
-                  wave={false}
-                  color="rgba(255, 255, 255, 0.72)"
-                  shimmeringColor="var(--color-white)"
-                />
-              ) : (
-                <ShimmeringText
-                  key={`brand-${surface}`}
-                  text={t('app.name')}
-                  duration={2.8}
-                  wave={false}
-                  color={surface === 'light' ? 'var(--color-primary)' : 'var(--color-white)'}
-                  shimmeringColor={
-                    surface === 'light' ? 'var(--color-primary-hover)' : 'var(--color-gold-400)'
-                  }
-                />
-              )}
-            </span>
+            <span className="hero-top-brand-title">{t('app.name')}</span>
           </Link>
 
           <nav className="hero-top-links" aria-label={t('app.name')}>
@@ -372,10 +387,10 @@ export function Navbar() {
           <div className="hero-top-right">
             <LanguageSwitcher variant="hero" />
 
-            {session ? (
+            {effectiveSession ? (
               <div ref={accountWrapRef} className="hero-top-account-wrap">
                 <Tooltip>
-                  <TooltipTrigger asChild>
+                  <TooltipTrigger asChild id="navbar-account-trigger">
                     <button
                       type="button"
                       className="hero-top-avatar"
@@ -446,7 +461,7 @@ export function Navbar() {
             )}
 
             <Tooltip>
-              <TooltipTrigger asChild>
+              <TooltipTrigger asChild id="navbar-menu-trigger">
                 <AnimateIcon animateOnHover asChild>
                   <button
                     type="button"
@@ -510,29 +525,11 @@ export function Navbar() {
             tabIndex={menuOpen ? 0 : -1}
             onClick={closeMenu}
           >
-            {isLoginRoute ? (
-              t('app.name')
-            ) : isAuthRoute ? (
-              <ShimmeringText
-                text={t('app.name')}
-                duration={1.6}
-                wave={false}
-                color="rgba(255, 255, 255, 0.72)"
-                shimmeringColor="var(--color-white)"
-              />
-            ) : (
-              <ShimmeringText
-                text={t('app.name')}
-                duration={2.8}
-                wave={false}
-                color="var(--color-primary)"
-                shimmeringColor="var(--color-primary-hover)"
-              />
-            )}
+            {t('app.name')}
           </Link>
 
           <Tooltip>
-            <TooltipTrigger asChild>
+            <TooltipTrigger asChild id="navbar-close-trigger">
               <AnimateIcon animateOnHover asChild>
                 <button
                   type="button"
@@ -596,7 +593,7 @@ export function Navbar() {
               <LanguageSwitcher />
             </div>
 
-            {session ? (
+            {effectiveSession ? (
               <div className="morph-nav-account">
                 <span className="morph-nav-user" title={fullName}>
                   {fullName}
@@ -655,21 +652,22 @@ export function Navbar() {
               <LanguageSwitcher />
             </div>
 
-            {session ? (
-              <div className="morph-nav-account-card">
-                <div className="morph-nav-account-info">
-                  <span className="morph-nav-avatar" aria-hidden="true">
-                    {initials || <UserCheck size={16} />}
-                  </span>
-                  <div className="morph-nav-account-text">
-                    <span className="morph-nav-account-name" title={fullName}>
-                      {fullName}
+            {effectiveSession ? (
+              <>
+                <div className="morph-nav-account-card">
+                  <div className="morph-nav-account-info">
+                    <span className="morph-nav-avatar" aria-hidden="true">
+                      {initials || <UserCheck size={18} />}
                     </span>
-                    <span className="morph-nav-account-caption">
-                      {t('nav.memberCaption')}
-                    </span>
+                    <div className="morph-nav-account-text">
+                      <span className="morph-nav-account-name">{fullName}</span>
+                      <span className="morph-nav-account-caption">
+                        {profileSubtitle}
+                      </span>
+                    </div>
                   </div>
                 </div>
+
                 <AnimateIcon animateOnHover asChild>
                   <button
                     type="button"
@@ -681,7 +679,7 @@ export function Navbar() {
                     <span>{t('nav.logout')}</span>
                   </button>
                 </AnimateIcon>
-              </div>
+              </>
             ) : (
               <Link
                 href="/login"

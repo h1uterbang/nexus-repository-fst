@@ -129,6 +129,8 @@
   /* Layout (seragam 1240px di seluruh halaman dalam) */
   --container-max: 1240px;
   --measure:       65ch;
+  --navbar-height: 64px;
+  --vvh:           100dvh;
 
   /* Animasi */
   --duration-fast:   150ms;
@@ -243,6 +245,7 @@
 @media (min-width: 769px) {
   :root {
     --page-padding-x: var(--space-6);
+    --navbar-height: 72px;
   }
 }
 

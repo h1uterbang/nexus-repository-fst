@@ -11,58 +11,9 @@ import {
   TrendingUp,
   X,
 } from '@/components/animate-ui/icons';
-import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui';
+import { SearchPlaceholderShimmer, Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui';
+import { getSearchSuggestions } from '@/components/layout/searchSuggestions';
 import type { DocumentRow } from '@/types';
-
-interface SearchSuggestion {
-  label: string;
-  query: string;
-  href: string;
-}
-
-const POPULAR_SUGGESTIONS: SearchSuggestion[] = [
-  {
-    label: 'Teknik Informatika',
-    query: 'Teknik Informatika',
-    href: '/publikasi?program=TI',
-  },
-  {
-    label: 'Sistem Informasi',
-    query: 'Sistem Informasi',
-    href: '/publikasi?program=SI',
-  },
-  {
-    label: 'Machine Learning',
-    query: 'Machine Learning',
-    href: '/publikasi?q=Machine%20Learning',
-  },
-  {
-    label: 'Skripsi 2025',
-    query: 'Skripsi 2025',
-    href: '/publikasi?category=Skripsi&year=2025',
-  },
-];
-
-const EXTRA_SUGGESTIONS: SearchSuggestion[] = [
-  { label: 'Matematika', query: 'Matematika', href: '/publikasi?program=MAT' },
-  { label: 'Fisika', query: 'Fisika', href: '/publikasi?program=FIS' },
-  { label: 'Kimia', query: 'Kimia', href: '/publikasi?program=KIM' },
-  { label: 'Biologi', query: 'Biologi', href: '/publikasi?program=BIO' },
-  {
-    label: 'Teknik Pertambangan',
-    query: 'Teknik Pertambangan',
-    href: '/publikasi?program=TP',
-  },
-  { label: 'Agribisnis', query: 'Agribisnis', href: '/publikasi?program=AGR' },
-  { label: 'Jurnal Ilmiah', query: 'Jurnal', href: '/publikasi?category=Jurnal' },
-  { label: 'Penelitian', query: 'Penelitian', href: '/publikasi?category=Penelitian' },
-  { label: 'Data Mining', query: 'Data Mining', href: '/publikasi?q=Data%20Mining' },
-  {
-    label: 'Internet of Things',
-    query: 'Internet of Things',
-    href: '/publikasi?q=Internet%20of%20Things',
-  },
-];
 
 interface HeroSearchBarProps {
   variant?: 'header' | 'desktop' | 'mobile' | 'editorial';
@@ -89,9 +40,18 @@ export function HeroSearchBar({
   const [isMobileViewport, setIsMobileViewport] = React.useState(false);
   const wrapperRef = React.useRef<HTMLDivElement>(null);
   const inputRef = React.useRef<HTMLInputElement>(null);
+  const scrollTimerRef = React.useRef<number | null>(null);
 
   React.useEffect(() => {
-    const mq = window.matchMedia('(max-width: 768px)');
+    return () => {
+      if (scrollTimerRef.current !== null) {
+        window.clearTimeout(scrollTimerRef.current);
+      }
+    };
+  }, []);
+
+  React.useEffect(() => {
+    const mq = window.matchMedia('(max-width: 767px)');
     const sync = () => setIsMobileViewport(mq.matches);
     sync();
     mq.addEventListener('change', sync);
@@ -117,34 +77,10 @@ export function HeroSearchBar({
   const trimmed = debouncedQuery.trim();
   const isFiltering = trimmed.length > 0;
 
-  const suggestions = React.useMemo<SearchSuggestion[]>(() => {
-    if (!isFiltering) return POPULAR_SUGGESTIONS;
-    const needle = trimmed.toLowerCase();
-    const docMatches: SearchSuggestion[] = liveDocs
-      .filter(
-        (doc) =>
-          doc.title.toLowerCase().includes(needle) ||
-          doc.authors.some((a) => a.toLowerCase().includes(needle))
-      )
-      .slice(0, 3)
-      .map((doc) => ({
-        label: doc.title,
-        query: doc.title,
-        href: `/documents/${doc.id}`,
-      }));
-
-    const pool = [...POPULAR_SUGGESTIONS, ...EXTRA_SUGGESTIONS];
-    const matched = pool.filter((item) => item.label.toLowerCase().includes(needle));
-    const combined = [...docMatches, ...matched];
-    if (combined.length > 0) return combined.slice(0, 6);
-    return [
-      {
-        label: trimmed,
-        query: trimmed,
-        href: `/publikasi?q=${encodeURIComponent(trimmed)}`,
-      },
-    ];
-  }, [isFiltering, trimmed, liveDocs]);
+  const suggestions = React.useMemo(
+    () => getSearchSuggestions(trimmed, liveDocs),
+    [trimmed, liveDocs]
+  );
 
   React.useEffect(() => {
     setActiveIndex(-1);
@@ -156,12 +92,14 @@ export function HeroSearchBar({
     const handlePointerDown = (e: PointerEvent) => {
       if (wrapperRef.current && !wrapperRef.current.contains(e.target as Node)) {
         setOpen(false);
+        inputRef.current?.blur();
       }
     };
 
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         setOpen(false);
+        inputRef.current?.blur();
         onClose?.();
       }
     };
@@ -263,6 +201,9 @@ export function HeroSearchBar({
         ? 'hero-search-btn'
         : 'hero-top-search-btn';
   const dropdownId = `${inputId}-recommendations`;
+  const placeholderText = isMobileMode
+    ? t('home.searchPlaceholderMobile')
+    : t('home.searchPlaceholder');
 
   return (
     <div ref={wrapperRef} className={wrapperClass}>
@@ -280,29 +221,41 @@ export function HeroSearchBar({
         <label htmlFor={inputId} className="sr-only">
           {t('catalog.searchLabel')}
         </label>
-        <input
-          ref={inputRef}
-          id={inputId}
-          type="search"
-          enterKeyHint="search"
-          className={inputClass}
-          placeholder={
-            isMobileMode
-              ? t('home.searchPlaceholderMobile')
-              : t('home.searchPlaceholder')
-          }
-          value={query}
-          autoComplete="off"
-          aria-expanded={open}
-          aria-controls={dropdownId}
-          aria-autocomplete="list"
-          onFocus={() => setOpen(true)}
-          onChange={(e) => {
-            setQuery(e.target.value);
-            if (!open) setOpen(true);
-          }}
-          onKeyDown={handleInputKeyDown}
-        />
+        <div className="search-input-shimmer-wrap">
+          <input
+            ref={inputRef}
+            id={inputId}
+            type="search"
+            enterKeyHint="search"
+            className={inputClass}
+            aria-label={placeholderText}
+            value={query}
+            autoComplete="off"
+            aria-expanded={open}
+            aria-controls={dropdownId}
+            aria-autocomplete="list"
+            onFocus={() => {
+              setOpen(true);
+              if (typeof window !== 'undefined' && window.innerWidth < 768) {
+                if (scrollTimerRef.current !== null) {
+                  window.clearTimeout(scrollTimerRef.current);
+                }
+                scrollTimerRef.current = window.setTimeout(() => {
+                  wrapperRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                }, 120);
+              }
+            }}
+            onChange={(e) => {
+              setQuery(e.target.value);
+              if (!open) setOpen(true);
+            }}
+            onKeyDown={handleInputKeyDown}
+          />
+          <SearchPlaceholderShimmer
+            text={placeholderText}
+            visible={query.length === 0}
+          />
+        </div>
         {(open || query.length > 0 || onClose) && (
           <Tooltip>
             <TooltipTrigger asChild>

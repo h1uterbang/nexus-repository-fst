@@ -7,7 +7,7 @@ import { useTranslation } from 'react-i18next';
 import {
   RotatingText,
   RotatingTextContainer,
-} from '@animate-ui/react/primitives/texts/rotating';
+} from '@/components/animate-ui/texts/rotating';
 import {
   AnimateIcon,
   ChevronRight,
@@ -204,6 +204,8 @@ export function HomeClient({
         <div className="hero-arch-grid" aria-hidden="true" />
 
         <div className="hero-editorial-stack">
+          <div className="hero-overline">{t('home.eyebrow')}</div>
+
           <h1
             className={`hero-editorial-title ${
               lang === 'en' ? 'hero-editorial-title--en' : 'hero-editorial-title--id'
@@ -242,8 +244,6 @@ export function HomeClient({
               </span>
             </span>
           </h1>
-
-          <p className="hero-editorial-subtitle">{t('home.subtitle')}</p>
 
           <div className="hero-editorial-search-wrap">
             <HeroSearchBar
@@ -321,6 +321,7 @@ export function HomeClient({
       <div className="home-lower-viewport">
         <AcademicMarqueeStrip variant="page-light" />
 
+        {/* 1. Recent Verified Publications FIRST (immediately below Hero) */}
         <section className="home-recent-section">
           <div className="home-recent-inner">
             <div className="home-recent-header">
@@ -351,22 +352,20 @@ export function HomeClient({
                 onRetry={loadHomeData}
               />
             ) : (
-              <>
-                <div className="home-recent-grid grid-cards">
-                  {recentDocs.map((doc) => (
-                    <PublicationCard
-                      key={doc.id}
-                      doc={doc}
-                      programLabel={getProgramName(doc.study_program)}
-                      isBookmarked={bookmarkedIds.has(doc.id)}
-                      onToggleBookmark={handleToggleBookmark}
-                      onDownload={handleQuickDownload}
-                      titleHeading="h3"
-                      abstractLines={2}
-                    />
-                  ))}
-                </div>
-              </>
+              <div className="home-recent-grid grid-cards">
+                {recentDocs.map((doc) => (
+                  <PublicationCard
+                    key={doc.id}
+                    doc={doc}
+                    programLabel={getProgramName(doc.study_program)}
+                    isBookmarked={bookmarkedIds.has(doc.id)}
+                    onToggleBookmark={handleToggleBookmark}
+                    onDownload={handleQuickDownload}
+                    titleHeading="h3"
+                    abstractLines={2}
+                  />
+                ))}
+              </div>
             )}
           </div>
         </section>

@@ -3,7 +3,6 @@
 import React from 'react';
 import Link from 'next/link';
 import { useTranslation } from 'react-i18next';
-import { ShimmeringText } from '@animate-ui/react/primitives/texts/shimmering';
 import { Globe, Instagram, Mail } from '@/components/animate-ui/icons';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui';
 
@@ -22,15 +21,7 @@ export function Footer() {
                 alt=""
                 className="footer-brand-logo"
               />
-              <span className="footer-brand-title">
-                <ShimmeringText
-                  text={t('app.name')}
-                  duration={2.8}
-                  wave={false}
-                  color="var(--color-navy-950)"
-                  shimmeringColor="var(--color-sky-600)"
-                />
-              </span>
+              <span className="footer-brand-title">{t('app.name')}</span>
             </Link>
 
             <p className="footer-description">{t('footer.description')}</p>

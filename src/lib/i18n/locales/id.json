@@ -29,7 +29,10 @@
     "loginRegister": "Masuk / Daftar",
     "toggleMenu": "Buka menu navigasi",
     "loginAccount": "Masuk ke Akun",
-    "accountMenu": "Koleksi & Profil"
+    "accountMenu": "Koleksi & Profil",
+    "accountRole": "Peran Akun",
+    "submitWork": "Unggah Karya",
+    "managePublications": "Kelola Publikasi"
   },
   "common": {
     "loading": "Memuat...",
@@ -53,6 +56,7 @@
     "errorDesc": "Maaf, terjadi kendala saat memuat halaman ini. Silakan coba lagi atau kembali ke beranda.",
     "backHome": "Beranda",
     "all": "Semua",
+    "reset": "Reset",
     "resetFilters": "Reset Filter",
     "resultsCount": "Menampilkan {{count}} publikasi"
   },
@@ -148,6 +152,9 @@
   },
   "role": {
     "admin": "Admin",
+    "student": "Mahasiswa",
+    "lecturer": "Dosen",
+    "member": "Anggota",
     "user": "Pengguna",
     "adminDesc": "Administrator FST",
     "userDesc": "Mahasiswa / Pengguna"
@@ -167,9 +174,9 @@
       "Studi Anda."
     ],
     "headlineTail": "",
-    "subtitle": "Akses terbuka koleksi skripsi, tesis, jurnal, dan publikasi ilmiah terverifikasi dari Fakultas Sains dan Teknologi UIN Syarif Hidayatullah Jakarta.",
-    "searchPlaceholder": "Cari judul skripsi, penulis, atau topik...",
-    "searchPlaceholderMobile": "Cari karya ilmiah...",
+    "eyebrow": "FAKULTAS SAINS DAN TEKNOLOGI UIN JAKARTA",
+    "searchPlaceholder": "Cari skripsi, jurnal, atau penulis...",
+    "searchPlaceholderMobile": "Cari skripsi, jurnal, atau penulis...",
     "searchButton": "Cari",
     "trySearching": "Populer:",
     "statsDocs": "{{count}} Publikasi Terbit",
@@ -197,6 +204,7 @@
     "searchSuggestions": "Saran Pencarian",
     "clearSearch": "Batal & keluar dari pencarian",
     "clearSearchTooltip": "Hapus pencarian",
+    "closeSearch": "Tutup pencarian",
     "marquee": {
       "ariaLabel": "Sorotan informasi dan program studi Repositori FST UIN Jakarta",
       "top1": "REPOSITORI FST UIN JAKARTA",
@@ -230,7 +238,13 @@
     "emptyTitle": "Belum Ada Publikasi",
     "emptyDesc": "Belum ada publikasi yang diterbitkan di repositori.",
     "noResultsTitle": "Publikasi Tidak Ditemukan",
-    "noResultsDesc": "Tidak ada publikasi yang cocok dengan pencarian Anda. Coba kata kunci lain atau reset filter."
+    "noResultsDesc": "Tidak ada publikasi yang cocok dengan pencarian Anda. Coba kata kunci lain atau reset filter.",
+    "suggestionsAria": "Saran pencarian publikasi",
+    "suggestionsDocs": "Publikasi yang Cocok",
+    "suggestionsFilters": "Filter Cepat",
+    "filterByType": "Filter Jenis: {{label}}",
+    "filterByProgram": "Filter Prodi: {{label}}",
+    "trySuggestions": "Coba saran berikut:"
   },
   "documents": {
     "abstract": "Abstrak",
@@ -441,6 +455,9 @@
       "step1": "1. Identitas Karya",
       "step2": "2. Abstrak & PDF",
       "step3": "3. Tinjau & Kirim",
+      "mobileStep1": "Identitas",
+      "mobileStep2": "Abstrak & PDF",
+      "mobileStep3": "Tinjau & Kirim",
       "sub1Title": "Informasi Publikasi",
       "sub1Helper": "Judul resmi, kategori karya, dan program studi.",
       "sub1BTitle": "Penulis & Pembimbing",
@@ -456,10 +473,10 @@
       "abstractSummaryLabel": "Ringkasan Abstrak",
       "declarationLabel": "Saya menyatakan karya ilmiah ini asli dan siap diverifikasi untuk publikasi di Repositori FST.",
       "declarationRequired": "Harap centang pernyataan keaslian karya sebelum mengirim.",
-      "prevStep1": "← Identitas Karya",
-      "prevStep2": "← Abstrak & PDF",
-      "nextStep2": "Abstrak & PDF →",
-      "nextStep3": "Tinjau & Kirim →",
+      "prevStep1": "Identitas Karya",
+      "prevStep2": "Abstrak & PDF",
+      "nextStep2": "Abstrak & PDF",
+      "nextStep3": "Tinjau & Kirim",
       "reassurance": "Diverifikasi admin sebelum terbit."
     },
     "errors": {
@@ -486,7 +503,12 @@
     "emptySubmissionsTitle": "Belum Ada Karya Diunggah",
     "emptySubmissionsDesc": "Karya ilmiah yang Anda unggah akan muncul di sini beserta status publikasinya.",
     "uploadNow": "Unggah Karya",
-    "editAndResubmit": "Revisi"
+    "editAndResubmit": "Revisi",
+    "searchLabel": "Cari koleksi saya",
+    "searchPlaceholder": "Cari di koleksi Anda...",
+    "clearSearch": "Hapus Pencarian",
+    "noSearchResultsTitle": "Tidak ada karya yang cocok",
+    "noSearchResultsDesc": "Tidak ada karya pada tab ini yang cocok dengan pencarian Anda."
   },
   "moderation": {
     "editorialLead": "Kelola",
@@ -501,7 +523,12 @@
     "approvedToast": "Pengajuan disetujui dan diterbitkan.",
     "rejectedToast": "Pengajuan ditolak dengan catatan revisi.",
     "emptyTitle": "Tidak ada pengajuan di antrean ini",
-    "emptyDesc": "Saat ini belum ada karya ilmiah pada tab ini."
+    "emptyDesc": "Saat ini belum ada karya ilmiah pada tab ini.",
+    "searchLabel": "Cari publikasi",
+    "searchPlaceholder": "Cari judul, pengunggah, atau prodi...",
+    "clearSearch": "Hapus Pencarian",
+    "noSearchResultsTitle": "Tidak ada publikasi yang cocok",
+    "noSearchResultsDesc": "Tidak ada karya pada tab ini yang cocok dengan kata kunci Anda."
   },
   "footer": {
     "description": "Portal akses terbuka skripsi, tesis, dan publikasi ilmiah Fakultas Sains dan Teknologi UIN Jakarta.",

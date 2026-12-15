@@ -318,8 +318,11 @@ export default function UnggahKaryaPage() {
     { num: 3, label: t('upload.wizard.step3') },
   ];
 
-  const activeStepMeta = steps[currentStep - 1];
-  const progressPercent = currentStep === 1 ? '33.33%' : currentStep === 2 ? '66.66%' : '100%';
+  const mobileSteps: Array<{ num: WizardStep; label: string }> = [
+    { num: 1, label: t('upload.wizard.mobileStep1') },
+    { num: 2, label: t('upload.wizard.mobileStep2') },
+    { num: 3, label: t('upload.wizard.mobileStep3') },
+  ];
 
   return (
     <RequireAuth>
@@ -430,23 +433,56 @@ export default function UnggahKaryaPage() {
 
             {/* Right Main Form Column */}
             <div className="wizard-main-col">
-              {/* Mobile Progress Bar (<= 900px) */}
-              <div className="wizard-mobile-progress" aria-live="polite">
-                <div className="wizard-mobile-progress-row">
-                  <span className="wizard-mobile-progress-badge">
-                    {t('upload.wizard.stepBadge', { step: currentStep })}
-                  </span>
-                  <span className="wizard-mobile-progress-label">
-                    {activeStepMeta?.label}
-                  </span>
-                </div>
-                <div className="wizard-mobile-progress-track" aria-hidden="true">
-                  <div
-                    className="wizard-mobile-progress-fill"
-                    style={{ width: progressPercent }}
-                  />
-                </div>
-              </div>
+              {/* Mobile 3-Circle Connected Stepper (< 901px) */}
+              <nav
+                className="wizard-mobile-progress"
+                aria-label={t('pages.uploadTitle')}
+              >
+                <ol className="wizard-hstep-list">
+                  {mobileSteps.map((step, idx) => {
+                    const isCompleted = currentStep > step.num;
+                    const isActive = currentStep === step.num;
+                    const stateClass = isCompleted
+                      ? 'is-completed'
+                      : isActive
+                        ? 'is-active'
+                        : 'is-upcoming';
+
+                    return (
+                      <React.Fragment key={step.num}>
+                        {idx > 0 && (
+                          <li
+                            aria-hidden="true"
+                            className={`wizard-hstep-connector${
+                              currentStep >= step.num ? ' is-completed' : ''
+                            }`}
+                          />
+                        )}
+                        <li className={`wizard-hstep-item ${stateClass}`}>
+                          <button
+                            type="button"
+                            className="wizard-hstep-btn"
+                            disabled={!isCompleted}
+                            aria-current={isActive ? 'step' : undefined}
+                            onClick={() => {
+                              if (isCompleted) setCurrentStep(step.num);
+                            }}
+                          >
+                            <span className="wizard-hstep-circle">
+                              {isCompleted ? (
+                                <Check size={15} aria-hidden="true" />
+                              ) : (
+                                step.num
+                              )}
+                            </span>
+                            <span className="wizard-hstep-label">{step.label}</span>
+                          </button>
+                        </li>
+                      </React.Fragment>
+                    );
+                  })}
+                </ol>
+              </nav>
 
               <div className="wizard-card">
                 <form onSubmit={handleSubmit} noValidate>

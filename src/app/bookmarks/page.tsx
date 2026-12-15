@@ -7,6 +7,7 @@ import { AnimatePresence, motion } from 'motion/react';
 import { useTranslation } from 'react-i18next';
 import { MoreVertical } from 'lucide-react';
 import { Pencil, Trash2 } from '@/components/animate-ui/icons';
+import { CollectionSearchFilterBar } from '@/components/collection/CollectionSearchFilterBar';
 import type { EditPublicationSavePayload } from '@/components/modals/EditPublicationModal';
 
 const EditPublicationModal = dynamic(
@@ -15,6 +16,7 @@ const EditPublicationModal = dynamic(
 );
 import {
   Badge,
+  Button,
   ConfirmDialog,
   EmptyState,
   ErrorState,
@@ -33,9 +35,11 @@ import { useResponsivePageSize } from '@/hooks/useResponsivePageSize';
 import { useRubberBand } from '@/hooks/useRubberBand';
 import { useSlidingTabIndicator } from '@/hooks/useSlidingTabIndicator';
 import { isMockUiEnabled, type SupportedLang } from '@/lib/constants';
+import { formatNumber } from '@/lib/format';
 import { getTriggerOrigin, type PopupOrigin } from '@/lib/motion/origin';
 import { subscribeMockState } from '@/lib/mock/store';
-import type { DocumentRow, StudyProgram } from '@/types';
+import { matchesDocumentTokens } from '@/lib/search/searchQuery';
+import type { DocumentCategory, DocumentRow, StudyProgram } from '@/types';
 
 type CollectionTab = 'submissions' | 'saved';
 
@@ -47,6 +51,9 @@ export default function BookmarksPage() {
   const lang = (i18n.language?.slice(0, 2) || 'id') as SupportedLang;
 
   const [activeTab, setActiveTab] = React.useState<CollectionTab>('submissions');
+  const [searchQuery, setSearchQuery] = React.useState('');
+  const [selectedCategory, setSelectedCategory] = React.useState<DocumentCategory | ''>('');
+  const [selectedProgram, setSelectedProgram] = React.useState('');
   const [submissionsPage, setSubmissionsPage] = React.useState(1);
   const [savedPage, setSavedPage] = React.useState(1);
   const [submissions, setSubmissions] = React.useState<DocumentRow[]>([]);
@@ -150,16 +157,48 @@ export default function BookmarksPage() {
     void handleRemoveBookmark(docId);
   };
 
-  const submissionsTotalPages = Math.max(1, Math.ceil(submissions.length / pageSize));
-  const safeSubmissionsPage = Math.max(1, Math.min(submissionsPage, submissionsTotalPages));
-  const pagedSubmissions = submissions.slice(
+  const filteredSubmissions = React.useMemo(() => {
+    return submissions.filter((doc) => {
+      if (selectedCategory && doc.category !== selectedCategory) return false;
+      if (selectedProgram && doc.study_program !== selectedProgram) return false;
+      if (searchQuery.trim() && !matchesDocumentTokens(doc, searchQuery, programs)) {
+        return false;
+      }
+      return true;
+    });
+  }, [submissions, selectedCategory, selectedProgram, searchQuery, programs]);
+
+  const filteredSavedItems = React.useMemo(() => {
+    return savedItems.filter((item) => {
+      const doc = item.document;
+      if (selectedCategory && doc.category !== selectedCategory) return false;
+      if (selectedProgram && doc.study_program !== selectedProgram) return false;
+      if (searchQuery.trim() && !matchesDocumentTokens(doc, searchQuery, programs)) {
+        return false;
+      }
+      return true;
+    });
+  }, [savedItems, selectedCategory, selectedProgram, searchQuery, programs]);
+
+  const submissionsTotalPages = Math.max(
+    1,
+    Math.ceil(filteredSubmissions.length / pageSize)
+  );
+  const safeSubmissionsPage = Math.max(
+    1,
+    Math.min(submissionsPage, submissionsTotalPages)
+  );
+  const pagedSubmissions = filteredSubmissions.slice(
     (safeSubmissionsPage - 1) * pageSize,
     safeSubmissionsPage * pageSize
   );
 
-  const savedTotalPages = Math.max(1, Math.ceil(savedItems.length / pageSize));
+  const savedTotalPages = Math.max(
+    1,
+    Math.ceil(filteredSavedItems.length / pageSize)
+  );
   const safeSavedPage = Math.max(1, Math.min(savedPage, savedTotalPages));
-  const pagedSavedItems = savedItems.slice(
+  const pagedSavedItems = filteredSavedItems.slice(
     (safeSavedPage - 1) * pageSize,
     safeSavedPage * pageSize
   );
@@ -239,33 +278,62 @@ export default function BookmarksPage() {
           </div>
         </div>
 
-        <div
-          ref={tabsRef}
-          className="collection-tabs"
-          role="tablist"
-          aria-label={t('collection.title')}
-        >
-          <button
-            type="button"
-            role="tab"
-            aria-selected={activeTab === 'submissions'}
-            className="collection-tab"
-            onClick={() => setActiveTab('submissions')}
+        <div className="collection-toolbar-row">
+          <div
+            ref={tabsRef}
+            className="collection-tabs"
+            role="tablist"
+            aria-label={t('collection.title')}
           >
-            <span>{t('collection.tabSubmissions')}</span>
-            <span className="collection-tab-count">{submissions.length}</span>
-          </button>
-          <button
-            type="button"
-            role="tab"
-            aria-selected={activeTab === 'saved'}
-            className="collection-tab"
-            onClick={() => setActiveTab('saved')}
-          >
-            <span>{t('collection.tabSaved')}</span>
-            <span className="collection-tab-count">{savedItems.length}</span>
-          </button>
-          <span className="tab-sliding-indicator" style={tabIndicatorStyle} aria-hidden="true" />
+            <button
+              type="button"
+              role="tab"
+              aria-selected={activeTab === 'submissions'}
+              className="collection-tab"
+              onClick={() => setActiveTab('submissions')}
+            >
+              <span>{t('collection.tabSubmissions')}</span>
+              <span className="collection-tab-count">{submissions.length}</span>
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={activeTab === 'saved'}
+              className="collection-tab"
+              onClick={() => setActiveTab('saved')}
+            >
+              <span>{t('collection.tabSaved')}</span>
+              <span className="collection-tab-count">{savedItems.length}</span>
+            </button>
+            <span className="tab-sliding-indicator" style={tabIndicatorStyle} aria-hidden="true" />
+          </div>
+
+          <CollectionSearchFilterBar
+            inputId="collection-search-input"
+            searchLabel={t('collection.searchLabel')}
+            searchPlaceholder={t('collection.searchPlaceholder')}
+            clearSearchLabel={t('collection.clearSearch')}
+            searchQuery={searchQuery}
+            onSearchChange={(next) => {
+              setSearchQuery(next);
+              setSubmissionsPage(1);
+              setSavedPage(1);
+            }}
+            selectedCategory={selectedCategory}
+            onCategoryChange={(next) => {
+              setSelectedCategory(next);
+              setSubmissionsPage(1);
+              setSavedPage(1);
+            }}
+            selectedProgram={selectedProgram}
+            onProgramChange={(next) => {
+              setSelectedProgram(next);
+              setSubmissionsPage(1);
+              setSavedPage(1);
+            }}
+            programs={programs}
+            lang={lang}
+          />
         </div>
 
         {loading ? (
@@ -291,8 +359,34 @@ export default function BookmarksPage() {
                 </Link>
               }
             />
+          ) : filteredSubmissions.length === 0 ? (
+            <EmptyState
+              title={t('collection.noSearchResultsTitle')}
+              description={t('collection.noSearchResultsDesc')}
+              action={
+                <Button
+                  type="button"
+                  variant="secondary"
+                  onClick={() => {
+                    setSearchQuery('');
+                    setSelectedCategory('');
+                    setSelectedProgram('');
+                    setSubmissionsPage(1);
+                  }}
+                >
+                  {t('common.resetFilters')}
+                </Button>
+              }
+            />
           ) : (
             <>
+              <div className="catalog-results-header" aria-live="polite">
+                <span className="catalog-results-count">
+                  {t('common.resultsCount', {
+                    count: formatNumber(filteredSubmissions.length, lang) as unknown as number,
+                  })}
+                </span>
+              </div>
               <div className="grid-cards">
                 {pagedSubmissions.map((doc) => {
                   const isMenuOpen = openMenuId === doc.id;
@@ -400,8 +494,34 @@ export default function BookmarksPage() {
               </Link>
             }
           />
+        ) : filteredSavedItems.length === 0 ? (
+          <EmptyState
+            title={t('collection.noSearchResultsTitle')}
+            description={t('collection.noSearchResultsDesc')}
+            action={
+              <Button
+                type="button"
+                variant="secondary"
+                onClick={() => {
+                  setSearchQuery('');
+                  setSelectedCategory('');
+                  setSelectedProgram('');
+                  setSavedPage(1);
+                }}
+              >
+                {t('common.resetFilters')}
+              </Button>
+            }
+          />
         ) : (
           <>
+            <div className="catalog-results-header" aria-live="polite">
+              <span className="catalog-results-count">
+                {t('common.resultsCount', {
+                  count: formatNumber(filteredSavedItems.length, lang) as unknown as number,
+                })}
+              </span>
+            </div>
             <div className="grid-cards">
               <AnimatePresence initial={false}>
                 {pagedSavedItems.map(({ document }) => (

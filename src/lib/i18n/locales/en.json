@@ -29,7 +29,10 @@
     "loginRegister": "Sign In / Register",
     "toggleMenu": "Toggle navigation menu",
     "loginAccount": "Sign In to Account",
-    "accountMenu": "Library & Profile"
+    "accountMenu": "Library & Profile",
+    "accountRole": "Account Role",
+    "submitWork": "Submit Work",
+    "managePublications": "Manage Publications"
   },
   "common": {
     "loading": "Loading...",
@@ -53,6 +56,7 @@
     "errorDesc": "Sorry, something went wrong while loading this page. Please try again or return home.",
     "backHome": "Home",
     "all": "All",
+    "reset": "Reset",
     "resetFilters": "Reset Filters",
     "resultsCount": "Showing {{count}} publications"
   },
@@ -148,6 +152,9 @@
   },
   "role": {
     "admin": "Admin",
+    "student": "Student",
+    "lecturer": "Lecturer",
+    "member": "Member",
     "user": "User",
     "adminDesc": "FST Administrator",
     "userDesc": "Student / User"
@@ -167,9 +174,9 @@
       "Your Studies."
     ],
     "headlineTail": "",
-    "subtitle": "Open-access collection of verified theses, dissertations, journals, and scholarly publications from the Faculty of Science and Technology, UIN Syarif Hidayatullah Jakarta.",
-    "searchPlaceholder": "Search thesis title, author, or topic...",
-    "searchPlaceholderMobile": "Search works...",
+    "eyebrow": "FACULTY OF SCIENCE AND TECHNOLOGY UIN JAKARTA",
+    "searchPlaceholder": "Search theses, journals, or authors...",
+    "searchPlaceholderMobile": "Search theses, journals, or authors...",
     "searchButton": "Search",
     "trySearching": "Popular:",
     "statsDocs": "{{count}} Published Items",
@@ -197,6 +204,7 @@
     "searchSuggestions": "Search Suggestions",
     "clearSearch": "Clear & exit search",
     "clearSearchTooltip": "Clear search",
+    "closeSearch": "Close search",
     "marquee": {
       "ariaLabel": "FST UIN Jakarta Repository highlights and study programs",
       "top1": "FST UIN JAKARTA REPOSITORY",
@@ -230,7 +238,13 @@
     "emptyTitle": "No Publications Yet",
     "emptyDesc": "No published items are available in the repository yet.",
     "noResultsTitle": "No Matching Documents",
-    "noResultsDesc": "No publications match your search. Try different keywords or reset filters."
+    "noResultsDesc": "No publications match your search. Try different keywords or reset filters.",
+    "suggestionsAria": "Publication search suggestions",
+    "suggestionsDocs": "Matching Publications",
+    "suggestionsFilters": "Quick Filters",
+    "filterByType": "Filter by Type: {{label}}",
+    "filterByProgram": "Filter by Program: {{label}}",
+    "trySuggestions": "Try one of these:"
   },
   "documents": {
     "abstract": "Abstract",
@@ -441,6 +455,9 @@
       "step1": "1. Work Identity",
       "step2": "2. Abstract & PDF",
       "step3": "3. Review & Submit",
+      "mobileStep1": "Identity",
+      "mobileStep2": "Abstract & PDF",
+      "mobileStep3": "Review & Submit",
       "sub1Title": "Publication Details",
       "sub1Helper": "Official title, category, and study program.",
       "sub1BTitle": "Authors & Advisor",
@@ -456,10 +473,10 @@
       "abstractSummaryLabel": "Abstract Summary",
       "declarationLabel": "I declare that this scholarly work is original and ready for verification on the FST Repository.",
       "declarationRequired": "Please check the originality declaration before submitting.",
-      "prevStep1": "← Work Identity",
-      "prevStep2": "← Abstract & PDF",
-      "nextStep2": "Abstract & PDF →",
-      "nextStep3": "Review & Submit →",
+      "prevStep1": "Work Identity",
+      "prevStep2": "Abstract & PDF",
+      "nextStep2": "Abstract & PDF",
+      "nextStep3": "Review & Submit",
       "reassurance": "Verified by admin before publishing."
     },
     "errors": {
@@ -486,7 +503,12 @@
     "emptySubmissionsTitle": "No Submissions Yet",
     "emptySubmissionsDesc": "Scholarly works you submit will appear here along with their publication status.",
     "uploadNow": "Submit Work",
-    "editAndResubmit": "Revise"
+    "editAndResubmit": "Revise",
+    "searchLabel": "Search my collection",
+    "searchPlaceholder": "Search your collection...",
+    "clearSearch": "Clear Search",
+    "noSearchResultsTitle": "No matching works",
+    "noSearchResultsDesc": "No items in this tab match your search query."
   },
   "moderation": {
     "editorialLead": "Manage",
@@ -501,7 +523,12 @@
     "approvedToast": "Submission approved and published.",
     "rejectedToast": "Submission rejected with feedback.",
     "emptyTitle": "No submissions in this queue",
-    "emptyDesc": "There are currently no scholarly works in this tab."
+    "emptyDesc": "There are currently no scholarly works in this tab.",
+    "searchLabel": "Search publications",
+    "searchPlaceholder": "Search title, submitter, or program...",
+    "clearSearch": "Clear Search",
+    "noSearchResultsTitle": "No matching publications",
+    "noSearchResultsDesc": "No items in this tab match your search query."
   },
   "footer": {
     "description": "Open-access portal for theses, dissertations, and scholarly publications of FST UIN Jakarta.",

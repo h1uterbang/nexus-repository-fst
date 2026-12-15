@@ -16,6 +16,7 @@ import {
   Trash2,
   X,
 } from '@/components/animate-ui/icons';
+import { CollectionSearchFilterBar } from '@/components/collection/CollectionSearchFilterBar';
 import {
   Badge,
   Button,
@@ -44,8 +45,10 @@ import { catalogService } from '@/features/catalog/catalogService';
 import { documentService } from '@/features/documents/documentService';
 import { storageService } from '@/features/documents/storageService';
 import { CATEGORIES, isMockUiEnabled, type SupportedLang } from '@/lib/constants';
+import { formatNumber } from '@/lib/format';
 import { getTriggerOrigin, type PopupOrigin } from '@/lib/motion/origin';
 import { subscribeMockState } from '@/lib/mock/store';
+import { matchesDocumentTokens } from '@/lib/search/searchQuery';
 import { MAX_ABSTRACT_LENGTH, MAX_REJECTION_REASON_LENGTH, MAX_TITLE_LENGTH } from '@/lib/security';
 import type { DocumentCategory, DocumentRow, DocumentStatus, StudyProgram } from '@/types';
 
@@ -64,6 +67,9 @@ export default function AdminManagePage() {
   const lang = (i18n.language?.slice(0, 2) || 'id') as SupportedLang;
 
   const [tab, setTab] = React.useState<ManageTab>('pending');
+  const [searchQuery, setSearchQuery] = React.useState('');
+  const [selectedCategory, setSelectedCategory] = React.useState<DocumentCategory | ''>('');
+  const [selectedProgram, setSelectedProgram] = React.useState('');
   const [page, setPage] = React.useState(1);
   const pageSize = useResponsivePageSize(20, 15);
   const [docs, setDocs] = React.useState<DocumentRow[]>([]);
@@ -161,17 +167,38 @@ export default function AdminManagePage() {
   const rejectedDocs = React.useMemo(() => docs.filter((d) => d.status === 'rejected'), [docs]);
   const archivedDocs = React.useMemo(() => docs.filter((d) => d.status === 'archived'), [docs]);
 
-  const visibleDocs = React.useMemo(
-    () =>
+  const hasSearchOrFilter = Boolean(
+    searchQuery.trim() || selectedCategory || selectedProgram
+  );
+
+  const visibleDocs = React.useMemo(() => {
+    const base =
       tab === 'pending'
         ? pendingDocs
         : tab === 'published'
           ? approvedDocs
           : tab === 'rejected'
             ? rejectedDocs
-            : archivedDocs,
-    [tab, pendingDocs, approvedDocs, rejectedDocs, archivedDocs]
-  );
+            : archivedDocs;
+    return base.filter((doc) => {
+      if (selectedCategory && doc.category !== selectedCategory) return false;
+      if (selectedProgram && doc.study_program !== selectedProgram) return false;
+      if (searchQuery.trim() && !matchesDocumentTokens(doc, searchQuery, programs)) {
+        return false;
+      }
+      return true;
+    });
+  }, [
+    tab,
+    pendingDocs,
+    approvedDocs,
+    rejectedDocs,
+    archivedDocs,
+    selectedCategory,
+    selectedProgram,
+    searchQuery,
+    programs,
+  ]);
 
   const totalPages = Math.max(1, Math.ceil(visibleDocs.length / pageSize));
   const safePage = Math.max(1, Math.min(page, totalPages));
@@ -345,31 +372,57 @@ export default function AdminManagePage() {
           </div>
         </header>
 
-        <div
-          ref={tabsRef}
-          className="collection-tabs admin-tabs"
-          role="tablist"
-          aria-label={t('nav.adminDocuments')}
-        >
-          {tabs.map((item) => (
-            <button
-              key={item.id}
-              type="button"
-              role="tab"
-              aria-selected={tab === item.id}
-              className="collection-tab"
-              onClick={() => {
-                setTab(item.id);
-                setPage(1);
-                setOpenMenuId(null);
-              }}
-            >
-              <span className="admin-tab-label-desktop">{item.label}</span>
-              <span className="admin-tab-label-mobile">{item.shortLabel}</span>
-              <span className="collection-tab-count">{item.count}</span>
-            </button>
-          ))}
-          <span className="tab-sliding-indicator" style={tabIndicatorStyle} aria-hidden="true" />
+        <div className="collection-toolbar-row">
+          <div
+            ref={tabsRef}
+            className="collection-tabs admin-tabs"
+            role="tablist"
+            aria-label={t('nav.adminDocuments')}
+          >
+            {tabs.map((item) => (
+              <button
+                key={item.id}
+                type="button"
+                role="tab"
+                aria-selected={tab === item.id}
+                className="collection-tab"
+                onClick={() => {
+                  setTab(item.id);
+                  setPage(1);
+                  setOpenMenuId(null);
+                }}
+              >
+                <span className="admin-tab-label-desktop">{item.label}</span>
+                <span className="admin-tab-label-mobile">{item.shortLabel}</span>
+                <span className="collection-tab-count">{item.count}</span>
+              </button>
+            ))}
+            <span className="tab-sliding-indicator" style={tabIndicatorStyle} aria-hidden="true" />
+          </div>
+
+          <CollectionSearchFilterBar
+            inputId="admin-manage-search-input"
+            searchLabel={t('moderation.searchLabel')}
+            searchPlaceholder={t('moderation.searchPlaceholder')}
+            clearSearchLabel={t('moderation.clearSearch')}
+            searchQuery={searchQuery}
+            onSearchChange={(next) => {
+              setSearchQuery(next);
+              setPage(1);
+            }}
+            selectedCategory={selectedCategory}
+            onCategoryChange={(next) => {
+              setSelectedCategory(next);
+              setPage(1);
+            }}
+            selectedProgram={selectedProgram}
+            onProgramChange={(next) => {
+              setSelectedProgram(next);
+              setPage(1);
+            }}
+            programs={programs}
+            lang={lang}
+          />
         </div>
 
         {loading ? (
@@ -391,11 +444,42 @@ export default function AdminManagePage() {
           />
         ) : visibleDocs.length === 0 ? (
           <EmptyState
-            title={t('moderation.emptyTitle')}
-            description={t('moderation.emptyDesc')}
+            title={
+              hasSearchOrFilter
+                ? t('moderation.noSearchResultsTitle')
+                : t('moderation.emptyTitle')
+            }
+            description={
+              hasSearchOrFilter
+                ? t('moderation.noSearchResultsDesc')
+                : t('moderation.emptyDesc')
+            }
+            action={
+              hasSearchOrFilter ? (
+                <Button
+                  type="button"
+                  variant="secondary"
+                  onClick={() => {
+                    setSearchQuery('');
+                    setSelectedCategory('');
+                    setSelectedProgram('');
+                    setPage(1);
+                  }}
+                >
+                  {t('common.resetFilters')}
+                </Button>
+              ) : undefined
+            }
           />
         ) : (
           <>
+            <div className="catalog-results-header" aria-live="polite">
+              <span className="catalog-results-count">
+                {t('common.resultsCount', {
+                  count: formatNumber(visibleDocs.length, lang) as unknown as number,
+                })}
+              </span>
+            </div>
             <div className="catalog-cards-stack">
               {pagedDocs.map((doc) => {
               const isBusy = busyId === doc.id;
