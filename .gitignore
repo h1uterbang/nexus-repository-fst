@@ -24,3 +24,5 @@ Thumbs.db
 supabase/.branches/
 supabase/.temp/
 *.tsbuildinfo
+
+gambar/
